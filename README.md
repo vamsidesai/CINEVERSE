@@ -98,12 +98,6 @@ Start frontend in another terminal:
 npm run dev
 ```
 
-Standalone Reel Studio:
-
-```text
-Personal project/2026_Theater_Wrapped.html
-```
-
 ## 🎮 Reel Controls
 
 | Shortcut | Action |
