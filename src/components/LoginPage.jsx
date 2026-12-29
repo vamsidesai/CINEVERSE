@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import cineverseLogo from '../../cineverse-seat-c.svg';
 import '../styles/login.css';
 
 const STARS = [
@@ -51,10 +52,11 @@ const ROW3_SEATS = [
 ];
 
 export default function LoginPage({ onSuccess }) {
-  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'reset'
+  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot' | 'reset'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [resetToken, setResetToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -64,9 +66,11 @@ export default function LoginPage({ onSuccess }) {
     fetch('/api/auth/status')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (active && data && data.hasUsers === false) {
+        if (!active || !data) return;
+        if (data.pendingOwnerEmail) {
+          setEmail(data.pendingOwnerEmail);
           setMode('register');
-          setInfo('Welcome to CINEVERSE. Create your account to unlock your theater vault.');
+          setInfo(`Owner account (${data.pendingOwnerEmail}) holds your 41 2026 visits. Set your password to claim it, or register with another email for a blank diary.`);
         }
       })
       .catch(() => {});
@@ -79,29 +83,54 @@ export default function LoginPage({ onSuccess }) {
     setInfo('');
 
     const cleanEmail = email.trim();
-    if (!cleanEmail || !password) {
-      setError('Please enter both email and password.');
+    if (!cleanEmail) {
+      setError('Please enter your email.');
       return;
     }
 
     setLoading(true);
     try {
+      if (mode === 'forgot') {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not start password recovery');
+        setResetToken(data.reset_token || '');
+        setMode('reset');
+        setPassword('');
+        setInfo(`Recovery token generated (valid ${data.expires_in_minutes || 15} mins). Enter your new password below.`);
+        return;
+      }
+
       if (mode === 'reset') {
         const res = await fetch('/api/auth/reset-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleanEmail, new_password: password }),
+          body: JSON.stringify({
+            email: cleanEmail,
+            new_password: password,
+            reset_token: resetToken.trim(),
+          }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Could not reset password');
         setMode('login');
         setPassword('');
+        setResetToken('');
         setInfo('Password updated. You can now log in.');
         return;
       }
 
+      if (!password) {
+        setError('Please enter your password.');
+        return;
+      }
+
       const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
-      const body = mode === 'register' ? { email: cleanEmail, password, name } : { email: cleanEmail, password };
+      const body = mode === 'register' ? { email: cleanEmail, password, username } : { email: cleanEmail, password };
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -111,7 +140,7 @@ export default function LoginPage({ onSuccess }) {
       if (!res.ok) throw new Error(data.detail || 'Authentication failed');
       onSuccess(data.token, data.user);
     } catch (err) {
-      setError(err.message || 'Could not sign in');
+      setError(err.message || 'Could not complete request');
     } finally {
       setLoading(false);
     }
@@ -214,7 +243,10 @@ export default function LoginPage({ onSuccess }) {
       </svg>
 
       <main className="cine-login-main">
-        <b className="cine-login-brand">CINEVERSE</b>
+        <div className="cine-login-brand-wrap">
+          <img src={cineverseLogo} alt="CINEVERSE logo" className="cine-login-logo" />
+          <b className="cine-login-brand">CINEVERSE</b>
+        </div>
 
         {info && <div className="cine-login-alert info">{info}</div>}
         {error && <div className="cine-login-alert error">{error}</div>}
@@ -223,14 +255,14 @@ export default function LoginPage({ onSuccess }) {
           <div className="cine-login-fields">
             {mode === 'register' && (
               <>
-                <label className="cine-login-label" htmlFor="cine-name">Name</label>
+                <label className="cine-login-label" htmlFor="cine-username">Username</label>
                 <input
-                  id="cine-name"
+                  id="cine-username"
                   type="text"
-                  autoComplete="name"
+                  autoComplete="username"
                   className="cine-login-input"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   placeholder="Vamsi"
                 />
               </>
@@ -247,18 +279,35 @@ export default function LoginPage({ onSuccess }) {
               onChange={(e) => setEmail(e.target.value)}
             />
 
-            <label className="cine-login-label" htmlFor="cine-password">
-              {mode === 'reset' ? 'New Password' : 'Password'}
-            </label>
-            <input
-              id="cine-password"
-              type="password"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              required
-              className="cine-login-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            {mode === 'reset' && (
+              <>
+                <label className="cine-login-label" htmlFor="cine-reset-token">Recovery Token</label>
+                <input
+                  id="cine-reset-token"
+                  type="text"
+                  className="cine-login-input"
+                  value={resetToken}
+                  onChange={(e) => setResetToken(e.target.value)}
+                />
+              </>
+            )}
+
+            {mode !== 'forgot' && (
+              <>
+                <label className="cine-login-label" htmlFor="cine-password">
+                  {mode === 'reset' ? 'New Password' : 'Password'}
+                </label>
+                <input
+                  id="cine-password"
+                  type="password"
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  required
+                  className="cine-login-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </>
+            )}
           </div>
 
           <button type="submit" className="cine-login-btn" disabled={loading}>
@@ -266,6 +315,8 @@ export default function LoginPage({ onSuccess }) {
               ? 'Please wait...'
               : mode === 'register'
               ? 'Create account'
+              : mode === 'forgot'
+              ? 'Send recovery token'
               : mode === 'reset'
               ? 'Reset password'
               : 'Log in'}
@@ -279,10 +330,10 @@ export default function LoginPage({ onSuccess }) {
             onClick={() => {
               setError('');
               setInfo('');
-              setMode(mode === 'reset' ? 'login' : 'reset');
+              setMode(mode === 'forgot' || mode === 'reset' ? 'login' : 'forgot');
             }}
           >
-            {mode === 'reset' ? 'Back to Log in' : 'Forgot password?'}
+            {mode === 'forgot' || mode === 'reset' ? 'Back to Log in' : 'Forgot password?'}
           </button>
           <button
             type="button"

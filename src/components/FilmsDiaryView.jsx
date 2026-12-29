@@ -203,7 +203,15 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
       </div>
 
       {/* Clean Poster Wall (Zero badge clutter on top of poster art) */}
-      {viewMode === 'grid' ? (
+      {groupedFilms.length === 0 && visits.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', padding: '54px 24px' }}>
+          <h3 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 700 }}>Your cinema diary is empty</h3>
+          <p className="card-sub" style={{ maxWidth: 420, margin: '0 auto 18px' }}>
+            Every account has its own private film log, ticket spend, venues, and Theater Wrapped. Add your first movie visit to get started.
+          </p>
+          <button type="button" className="btn gold" onClick={onOpenAdd}><Plus size={14} /> Log Your First Film</button>
+        </div>
+      ) : viewMode === 'grid' ? (
         <div className="lb-grid">
           {groupedFilms.map((film) => {
             const latest = film.visits[film.visits.length - 1];
