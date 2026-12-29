@@ -1,0 +1,36 @@
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    container_name: cinemaboxd-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cinemaboxd}
+      POSTGRES_USER: ${POSTGRES_USER:-cinemaboxd}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cinemaboxd}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - cinemaboxd_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cinemaboxd} -d ${POSTGRES_DB:-cinemaboxd}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cinemaboxd-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cinemaboxd}:${POSTGRES_PASSWORD:-cinemaboxd}@db:5432/${POSTGRES_DB:-cinemaboxd}
+    ports:
+      - "4000:4000"
+
+volumes:
+  cinemaboxd_pgdata:
+    name: cinemaboxd_pgdata

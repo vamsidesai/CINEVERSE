@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+**/node_modules/
+Personal project/theater-tracker/node_modules/
+
+# Build outputs & caches
+dist/
+**/dist/
+build/
+.vite/
+**/.vite/
+
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Database & local data files (Podman Postgres volume lives outside repo)
+*.db
+*.db-shm
+*.db-wal
+backend/data/
+**/backend/data/
+
+# Environment & Podman local overrides (NEVER push .env)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!Personal project/theater-tracker/.env.example
+compose.override.yaml
+docker-compose.override.yml
+
+# Logs & OS/Editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

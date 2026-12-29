@@ -43,6 +43,7 @@ export default function App() {
   });
 
   const [dbStatus, setDbStatus] = useState('connecting'); // 'connected' | 'offline' | 'connecting'
+  const [dbEngine, setDbEngine] = useState('FastAPI DB');
   const [activeTab, setActiveTab] = useState('films'); // 'films' | 'metrics' | 'wrapped'
   const [yearFilter, setYearFilter] = useState('2026');
   const [modalVisit, setModalVisit] = useState(null);
@@ -53,9 +54,10 @@ export default function App() {
     let active = true;
     async function hydrateFromBackend() {
       try {
-        const [vRes, sRes] = await Promise.all([
+        const [vRes, sRes, hRes] = await Promise.all([
           fetch('/api/visits'),
           fetch('/api/settings'),
+          fetch('/api/health'),
         ]);
         if (!vRes.ok) throw new Error('Backend error');
         const vJson = await vRes.json();
@@ -69,6 +71,10 @@ export default function App() {
           if (active && Number.isFinite(mins) && mins >= 90) {
             setAssumedAvgMins(mins);
           }
+        }
+        if (hRes.ok) {
+          const hJson = await hRes.json();
+          if (active && hJson?.engine) setDbEngine(hJson.engine);
         }
         if (active) setDbStatus('connected');
       } catch {
@@ -305,7 +311,7 @@ export default function App() {
             </span>
             <span className={`badge ${dbStatus === 'connected' ? 'teal' : 'coral'}`}>
               <Database size={11} />
-              {dbStatus === 'connected' ? 'FastAPI · SQLite Synced' : dbStatus === 'connecting' ? 'Connecting API...' : 'Local Fallback'}
+              {dbStatus === 'connected' ? `${dbEngine} Synced` : dbStatus === 'connecting' ? 'Connecting API...' : 'Local Fallback'}
             </span>
           </div>
 
