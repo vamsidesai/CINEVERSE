@@ -5,13 +5,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
-  Database,
   Film,
-  Plus,
+  LogOut,
 } from 'lucide-react';
 import { INITIAL_VISITS } from './data/initialVisits';
 import { computeAnalytics, formatINR } from './utils/analytics';
-import AmbientStage from './components/AmbientStage';
+import LoginPage from './components/LoginPage';
 import FilmsDiaryView from './components/FilmsDiaryView';
 import MetricsView from './components/MetricsView';
 import WrappedActivityView from './components/WrappedActivityView';
@@ -20,8 +19,12 @@ import VisitModal from './components/VisitModal';
 const STORAGE_KEY = 'cinema-ledger-visits-v1';
 const RUNTIME_STORAGE_KEY = 'cinema-ledger-assumed-mins-v1';
 const SIDEBAR_STORAGE_KEY = 'cinema-ledger-sidebar-collapsed-v1';
+const AUTH_TOKEN_KEY = 'cineverse-auth-token-v1';
 
 export default function App() {
+  const [authToken, setAuthToken] = useState(() => localStorage.getItem(AUTH_TOKEN_KEY) || '');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(() => Boolean(localStorage.getItem(AUTH_TOKEN_KEY)));
   const [visits, setVisits] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -45,7 +48,6 @@ export default function App() {
   });
 
   const [dbStatus, setDbStatus] = useState('connecting'); // 'connected' | 'offline' | 'connecting'
-  const [dbEngine, setDbEngine] = useState('FastAPI DB');
   const [activeTab, setActiveTab] = useState('films'); // 'films' | 'metrics' | 'wrapped'
   const [yearFilter, setYearFilter] = useState('2026');
   const [modalVisit, setModalVisit] = useState(null);
@@ -60,15 +62,60 @@ export default function App() {
     }, 2800);
   }
 
-  // Load persisted visits & settings from SQLite backend on mount
+  // Verify persisted session token on mount
+  useEffect(() => {
+    let active = true;
+    if (!authToken) {
+      setAuthChecking(false);
+      setCurrentUser(null);
+      return;
+    }
+    fetch('/api/auth/me', { headers: { Authorization: `Bearer ${authToken}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.user) {
+          setCurrentUser(data.user);
+        } else {
+          localStorage.removeItem(AUTH_TOKEN_KEY);
+          setAuthToken('');
+          setCurrentUser(null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+    return () => { active = false; };
+  }, [authToken]);
+
+  function handleLoginSuccess(token, user) {
+    localStorage.setItem(AUTH_TOKEN_KEY, token);
+    setAuthToken(token);
+    setCurrentUser(user);
+    pushToast(`Welcome back, ${user?.name || user?.email}`);
+  }
+
+  async function handleLogout() {
+    if (authToken) {
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+      }).catch(() => {});
+    }
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    setAuthToken('');
+    setCurrentUser(null);
+  }
+
+  // Load persisted visits & settings from backend on mount
   useEffect(() => {
     let active = true;
     async function hydrateFromBackend() {
       try {
-        const [vRes, sRes, hRes] = await Promise.all([
+        const [vRes, sRes] = await Promise.all([
           fetch('/api/visits'),
           fetch('/api/settings'),
-          fetch('/api/health'),
         ]);
         if (!vRes.ok) throw new Error('Backend error');
         const vJson = await vRes.json();
@@ -82,10 +129,6 @@ export default function App() {
           if (active && Number.isFinite(mins) && mins >= 90) {
             setAssumedAvgMins(mins);
           }
-        }
-        if (hRes.ok) {
-          const hJson = await hRes.json();
-          if (active && hJson?.engine) setDbEngine(hJson.engine);
         }
         if (active) setDbStatus('connected');
       } catch {
@@ -240,9 +283,20 @@ export default function App() {
     },
   ];
 
+  if (authChecking) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#010205', color: '#9fd0ff', fontFamily: 'var(--sans)' }}>
+        Unlocking CINEVERSE...
+      </div>
+    );
+  }
+
+  if (!authToken) {
+    return <LoginPage onSuccess={handleLoginSuccess} />;
+  }
+
   return (
     <div className={`layout-with-sidebar ${sidebarCollapsed ? 'is-collapsed' : ''}`}>
-      <AmbientStage />
       <aside className="sidebar" aria-label="Main navigation sidebar">
         <div className="sidebar-top">
           <div className="sidebar-brand">
@@ -288,49 +342,14 @@ export default function App() {
             );
           })}
         </nav>
-
-        <div className="sidebar-footer">
-          {!sidebarCollapsed && (
-            <div className="sidebar-summary">
-              <div className="card-kicker">
-                <span>Quick Season Stats</span>
-                <Database size={12} color={dbStatus === 'connected' ? '#00e5c4' : '#ff4d6d'} />
-              </div>
-              <div style={{ fontSize: 13, marginTop: 6, lineHeight: 1.55 }}>
-                <div><strong>{stats.totalVisits}</strong> Visits &middot; <strong>{stats.uniqueMoviesCount}</strong> Films</div>
-                <div style={{ color: '#ffe082' }}><strong>{formatINR(stats.spending.totalIndividualTicketSpend)}</strong> Tickets</div>
-                <div style={{ color: '#00e5c4' }}><strong>{stats.theatersRanked.length}</strong> Places Visited</div>
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="btn gold"
-            style={{ width: '100%', justifyContent: 'center', padding: sidebarCollapsed ? '10px 0' : '10px 14px' }}
-            onClick={() => setModalVisit('new')}
-            title="Log New Film Visit"
-          >
-            <Plus size={16} />
-            {!sidebarCollapsed && <span>Log Film</span>}
-          </button>
-        </div>
       </aside>
 
       <div className="content-area">
         <header className="slim-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <strong style={{ fontSize: 16, color: '#ffe082' }}>
+          <div>
+            <strong style={{ fontSize: 14, fontWeight: 600 }}>
               {navItems.find((n) => n.id === activeTab)?.label}
             </strong>
-            <span style={{ fontSize: 12.5, color: '#9da1b4' }}>
-              {yearFilter === 'ALL' ? 'All-Time' : `${yearFilter} Season`} &middot; {stats.totalVisits} Theater Visits
-            </span>
-            <span className={`badge ${dbStatus === 'connected' ? 'teal' : 'coral'}`}>
-              <span className={`live-dot ${dbStatus === 'connected' ? '' : 'offline'}`} />
-              <Database size={11} />
-              {dbStatus === 'connected' ? `${dbEngine} · Live` : dbStatus === 'connecting' ? 'Connecting API...' : 'Local Fallback'}
-            </span>
           </div>
 
           <div className="nav-actions">
@@ -340,6 +359,9 @@ export default function App() {
               ))}
               <option value="ALL">All Years</option>
             </select>
+            <button type="button" className="btn" onClick={handleLogout} title={currentUser?.email ? `Signed in as ${currentUser.email}` : 'Log out'}>
+              <LogOut size={14} /> Log out
+            </button>
           </div>
         </header>
 

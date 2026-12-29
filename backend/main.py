@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import sqlite3
 import time
 import urllib.request
@@ -12,7 +15,7 @@ from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -93,6 +96,22 @@ class VisitPayload(BaseModel):
 
 class ImportPayload(BaseModel):
     visits: list[dict[str, Any]]
+
+
+class AuthRegisterPayload(BaseModel):
+    email: str = Field(..., min_length=3)
+    password: str = Field(..., min_length=4)
+    name: str = ""
+
+
+class AuthLoginPayload(BaseModel):
+    email: str = Field(..., min_length=3)
+    password: str = Field(..., min_length=1)
+
+
+class AuthResetPayload(BaseModel):
+    email: str = Field(..., min_length=3)
+    new_password: str = Field(..., min_length=4)
 
 
 @contextmanager
@@ -320,6 +339,21 @@ def init_db() -> None:
                   image_blob BYTEA NOT NULL,
                   updated_at TIMESTAMPTZ DEFAULT NOW()
                 );
+
+                CREATE TABLE IF NOT EXISTS users (
+                  id BIGSERIAL PRIMARY KEY,
+                  email TEXT UNIQUE NOT NULL,
+                  name TEXT DEFAULT '',
+                  password_hash TEXT NOT NULL,
+                  salt TEXT NOT NULL,
+                  created_at TIMESTAMPTZ DEFAULT NOW()
+                );
+
+                CREATE TABLE IF NOT EXISTS sessions (
+                  token TEXT PRIMARY KEY,
+                  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                  created_at TIMESTAMPTZ DEFAULT NOW()
+                );
                 """
             )
             cnt = conn.execute("SELECT COUNT(*) AS cnt FROM visits").fetchone()["cnt"]
@@ -404,6 +438,21 @@ def init_db() -> None:
                   mime_type TEXT NOT NULL DEFAULT 'image/jpeg',
                   image_blob BLOB NOT NULL,
                   updated_at TEXT DEFAULT (datetime('now'))
+                );
+
+                CREATE TABLE IF NOT EXISTS users (
+                  id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  email TEXT UNIQUE NOT NULL,
+                  name TEXT DEFAULT '',
+                  password_hash TEXT NOT NULL,
+                  salt TEXT NOT NULL,
+                  created_at TEXT DEFAULT (datetime('now'))
+                );
+
+                CREATE TABLE IF NOT EXISTS sessions (
+                  token TEXT PRIMARY KEY,
+                  user_id INTEGER NOT NULL,
+                  created_at TEXT DEFAULT (datetime('now'))
                 );
                 """
             )
@@ -564,6 +613,121 @@ def _fetch_and_cache_poster(slug: str) -> tuple[bytes, str] | None:
                 (slug, meta["movie_title"], mime, blob),
             )
     return blob, mime
+
+
+def _hash_password(password: str, salt_hex: str | None = None) -> tuple[str, str]:
+    salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
+    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
+    return dk.hex(), salt.hex()
+
+
+def _verify_password(password: str, expected_hash: str, salt_hex: str) -> bool:
+    computed, _ = _hash_password(password, salt_hex)
+    return hmac.compare_digest(computed, expected_hash)
+
+
+def _extract_bearer(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    parts = authorization.strip().split(" ", 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        return parts[1].strip()
+    return authorization.strip()
+
+
+@app.get("/api/auth/status")
+def auth_status():
+    with get_conn() as conn:
+        cnt = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()["cnt"]
+    return {"hasUsers": cnt > 0, "userCount": cnt}
+
+
+@app.post("/api/auth/register", status_code=201)
+def auth_register(payload: AuthRegisterPayload):
+    email = payload.email.strip().lower()
+    if "@" not in email:
+        raise HTTPException(status_code=400, detail="Enter a valid email address")
+    pw_hash, salt = _hash_password(payload.password)
+    display_name = payload.name.strip() or email.split("@")[0]
+
+    with get_conn() as conn:
+        existing = conn.execute(f"SELECT id FROM users WHERE email = {_ph()}", (email,)).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail="An account with this email already exists")
+        if USE_POSTGRES:
+            row = conn.execute(
+                "INSERT INTO users (email, name, password_hash, salt) VALUES (%s, %s, %s, %s) RETURNING id, email, name",
+                (email, display_name, pw_hash, salt),
+            ).fetchone()
+        else:
+            cur = conn.execute(
+                "INSERT INTO users (email, name, password_hash, salt) VALUES (?, ?, ?, ?)",
+                (email, display_name, pw_hash, salt),
+            )
+            row = conn.execute("SELECT id, email, name FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+
+        token = secrets.token_urlsafe(32)
+        conn.execute(f"INSERT INTO sessions (token, user_id) VALUES ({_ph()}, {_ph()})", (token, row["id"]))
+    return {"token": token, "user": dict(row)}
+
+
+@app.post("/api/auth/login")
+def auth_login(payload: AuthLoginPayload):
+    email = payload.email.strip().lower()
+    with get_conn() as conn:
+        user = conn.execute(
+            f"SELECT id, email, name, password_hash, salt FROM users WHERE email = {_ph()}",
+            (email,),
+        ).fetchone()
+        if not user or not _verify_password(payload.password, user["password_hash"], user["salt"]):
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        token = secrets.token_urlsafe(32)
+        conn.execute(f"INSERT INTO sessions (token, user_id) VALUES ({_ph()}, {_ph()})", (token, user["id"]))
+    return {"token": token, "user": {"id": user["id"], "email": user["email"], "name": user["name"]}}
+
+
+@app.post("/api/auth/reset-password")
+def auth_reset_password(payload: AuthResetPayload):
+    email = payload.email.strip().lower()
+    pw_hash, salt = _hash_password(payload.new_password)
+    with get_conn() as conn:
+        user = conn.execute(f"SELECT id FROM users WHERE email = {_ph()}", (email,)).fetchone()
+        if not user:
+            raise HTTPException(status_code=404, detail="No account found with that email")
+        conn.execute(
+            f"UPDATE users SET password_hash = {_ph()}, salt = {_ph()} WHERE id = {_ph()}",
+            (pw_hash, salt, user["id"]),
+        )
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def auth_me(authorization: str | None = Header(default=None)):
+    token = _extract_bearer(authorization)
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    with get_conn() as conn:
+        row = conn.execute(
+            f"""
+            SELECT u.id, u.email, u.name
+            FROM sessions s
+            JOIN users u ON u.id = s.user_id
+            WHERE s.token = {_ph()}
+            """,
+            (token,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=401, detail="Session expired or invalid")
+    return {"user": dict(row)}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(authorization: str | None = Header(default=None)):
+    token = _extract_bearer(authorization)
+    if token:
+        with get_conn() as conn:
+            conn.execute(f"DELETE FROM sessions WHERE token = {_ph()}", (token,))
+    return {"ok": True}
 
 
 @app.get("/api/posters")

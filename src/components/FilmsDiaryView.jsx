@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Clock, Film, Grid, List, MapPin, Moon, Plus, Repeat, Sparkles, Star, Ticket, User } from 'lucide-react';
+import { Calendar, Clock, Film, Grid, List, MapPin, Plus, Repeat, Star } from 'lucide-react';
 import { formatDateShort, formatINR, formatMinutes, parseHour24 } from '../utils/analytics';
 import { getPosterForVisit } from '../data/posters';
 
 const PALETTES = [
-  'linear-gradient(155deg, #2a1810 0%, #100c14 62%, #3a1a22 100%)',
-  'linear-gradient(155deg, #0d2629 0%, #090d14 62%, #1e1836 100%)',
-  'linear-gradient(155deg, #261f0b 0%, #0c0d12 62%, #1a2420 100%)',
+  'linear-gradient(155deg, #221a16 0%, #14151a 100%)',
+  'linear-gradient(155deg, #162022 0%, #14151a 100%)',
+  'linear-gradient(155deg, #211d14 0%, #14151a 100%)',
 ];
 
 function hashPalette(title) {
@@ -16,9 +16,9 @@ function hashPalette(title) {
 }
 
 export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, onQuickSave }) {
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'diary'
-  const [sortBy, setSortBy] = useState('recent'); // 'recent' | 'cost_desc' | 'cost_asc' | 'rewatches' | 'rating'
-  const [quickTag, setQuickTag] = useState('ALL'); // 'ALL' | 'REWATCH' | 'PREMIUM' | 'LATE' | 'SOLO' | 'RERELEASE'
+  const [viewMode, setViewMode] = useState('grid');
+  const [sortBy, setSortBy] = useState('recent');
+  const [quickTag, setQuickTag] = useState('ALL');
   const [search, setSearch] = useState('');
   const [platformFilter, setPlatformFilter] = useState('ALL');
   const [selectedTitle, setSelectedTitle] = useState(null);
@@ -35,7 +35,6 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
     return true;
   }
 
-  // Group visits by unique film title for the Letterboxd-style film wall
   const groupedFilms = useMemo(() => {
     const map = new Map();
     const q = search.trim().toLowerCase();
@@ -129,75 +128,59 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
 
   return (
     <div>
-      {/* Letterboxd-style Hero Banner */}
-      <div className="card gold-border" style={{ marginBottom: 18 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h2 style={{ margin: 0, fontSize: 24, fontWeight: 900, letterSpacing: '-0.02em' }}>Watched Filmography</h2>
-              <span className="badge gold">{stats.uniqueMoviesCount} Unique Films</span>
-              <span className="badge teal">{stats.totalVisits} Theater Visits</span>
-            </div>
-            <div className="card-sub" style={{ marginTop: 6, fontSize: 13.5 }}>
-              Ticket Cost: <strong style={{ color: '#ffe082' }}>{formatINR(stats.spending.totalIndividualTicketSpend)}</strong> &middot;
-              Places Visited: <strong style={{ color: '#fff' }}>{stats.theatersRanked.length} theaters</strong> &middot;
-              Est. Time: <strong style={{ color: '#00e5c4' }}>{formatMinutes(stats.timeSpent.estimatedTotalMins)}</strong>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <div className="nav-tabs" style={{ padding: 3 }}>
-              <button type="button" className={`tab-btn ${viewMode === 'grid' ? 'active' : ''}`} style={{ padding: '6px 12px' }} onClick={() => setViewMode('grid')}>
-                <Grid size={14} /> Poster Wall
-              </button>
-              <button type="button" className={`tab-btn ${viewMode === 'diary' ? 'active' : ''}`} style={{ padding: '6px 12px' }} onClick={() => setViewMode('diary')}>
-                <List size={14} /> Diary Timeline
-              </button>
-            </div>
-            <button type="button" className="btn gold" onClick={onOpenAdd}><Plus size={14} /> Log Film</button>
+      {/* Clean MUBI / Letterboxd Editorial Header */}
+      <div className="editorial-header">
+        <div>
+          <h2 className="editorial-title">Watched Filmography</h2>
+          <div className="editorial-stats">
+            <span><strong>{stats.uniqueMoviesCount}</strong> films</span>
+            <span><strong>{stats.totalVisits}</strong> theater visits</span>
+            <span><strong>{formatINR(stats.spending.totalIndividualTicketSpend)}</strong> spent (avg {formatINR(stats.spending.avgIndividualPrice)})</span>
+            <span><strong>{stats.theatersRanked.length}</strong> venues</span>
+            <span><strong>{formatMinutes(stats.timeSpent.estimatedTotalMins)}</strong> in dark rooms</span>
           </div>
         </div>
 
-        {/* Mini-stats strip */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginTop: 16, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-          <div><div className="card-kicker">Top Venue</div><div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 3 }}>{stats.mostVisitedTheater?.name.split(',')[0] || '—'} ({stats.mostVisitedTheater?.visits || 0}&times;)</div></div>
-          <div><div className="card-kicker">Peak Month</div><div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 3, color: '#00e5c4' }}>{stats.peakMonths.map((m) => m.full).join(', ') || '—'} ({stats.maxMonthlyVisits})</div></div>
-          <div><div className="card-kicker">Avg Ticket</div><div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 3, color: '#ffe082' }}>{formatINR(stats.spending.avgIndividualPrice)}</div></div>
-          <div><div className="card-kicker">Late Night (&ge;10PM)</div><div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 3 }}>{stats.lateNightExactCount} shows ({stats.lateNightPct.toFixed(0)}%)</div></div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="nav-tabs">
+            <button type="button" className={`tab-btn ${viewMode === 'grid' ? 'active' : ''}`} onClick={() => setViewMode('grid')}>
+              <Grid size={13} /> Posters
+            </button>
+            <button type="button" className={`tab-btn ${viewMode === 'diary' ? 'active' : ''}`} onClick={() => setViewMode('diary')}>
+              <List size={13} /> Diary
+            </button>
+          </div>
+          <button type="button" className="btn gold" onClick={onOpenAdd}><Plus size={14} /> Log Film</button>
         </div>
       </div>
 
-      {/* Quick Filter Chips */}
+      {/* Minimal Filter Chips & Search */}
       <div className="quick-chips">
         {[
-          { id: 'ALL', label: `All (${stats.uniqueMoviesCount})`, icon: Film },
-          { id: 'REWATCH', label: `Rewatches (${stats.repeatWatches.length})`, icon: Repeat },
-          { id: 'PREMIUM', label: 'IMAX / Dolby / 4DX', icon: Sparkles },
-          { id: 'LATE', label: 'Late Night (10PM+)', icon: Moon },
-          { id: 'SOLO', label: `Solo (${stats.soloCount})`, icon: User },
-          { id: 'RERELEASE', label: `Re-Releases (${stats.reReleases.length})`, icon: Ticket },
-        ].map((chip) => {
-          const Icon = chip.icon;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              className={`chip-btn ${quickTag === chip.id ? 'active' : ''}`}
-              onClick={() => setQuickTag(chip.id)}
-            >
-              <Icon size={13} /> {chip.label}
-            </button>
-          );
-        })}
+          { id: 'ALL', label: `All (${stats.uniqueMoviesCount})` },
+          { id: 'REWATCH', label: `Rewatches (${stats.repeatWatches.length})` },
+          { id: 'PREMIUM', label: 'IMAX / Dolby / 4DX' },
+          { id: 'LATE', label: 'Late Night 10PM+' },
+          { id: 'SOLO', label: `Solo (${stats.soloCount})` },
+          { id: 'RERELEASE', label: `Re-Releases (${stats.reReleases.length})` },
+        ].map((chip) => (
+          <button
+            key={chip.id}
+            type="button"
+            className={`chip-btn ${quickTag === chip.id ? 'active' : ''}`}
+            onClick={() => setQuickTag(chip.id)}
+          >
+            {chip.label}
+          </button>
+        ))}
       </div>
 
-      {/* Search & Dropdowns */}
       <div className="filter-bar">
         <input
           type="text"
           className="input-ctrl"
           style={{ flex: '1 1 240px' }}
-          placeholder="Search films, theaters, cities, formats..."
+          placeholder="Filter by title, theater, city, format..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -210,54 +193,35 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
         </select>
         {viewMode === 'grid' && (
           <select className="select-pill" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-            <option value="recent">Sort: Most Recent</option>
-            <option value="cost_desc">Sort: Highest Cost</option>
-            <option value="cost_asc">Sort: Lowest Cost</option>
-            <option value="rewatches">Sort: Rewatches First</option>
-            <option value="rating">Sort: Highest Rated</option>
+            <option value="recent">Most Recent</option>
+            <option value="cost_desc">Highest Cost</option>
+            <option value="cost_asc">Lowest Cost</option>
+            <option value="rewatches">Rewatches First</option>
+            <option value="rating">Highest Rated</option>
           </select>
         )}
       </div>
 
-      {/* Poster Wall Mode */}
+      {/* Clean Poster Wall (Zero badge clutter on top of poster art) */}
       {viewMode === 'grid' ? (
         <div className="lb-grid">
-          {groupedFilms.map((film, idx) => {
+          {groupedFilms.map((film) => {
             const latest = film.visits[film.visits.length - 1];
-            const hasPremium = /IMAX|DOLBY CINEMA|4DX/i.test(film.visits.map((x) => x.screen_format).join(' '));
             return (
               <div
                 key={film.title}
                 className="lb-card"
-                style={{ animationDelay: `${Math.min(idx, 18) * 28}ms` }}
                 onClick={() => setSelectedTitle(film.title)}
-                onMouseMove={(e) => {
-                  const wrap = e.currentTarget.querySelector('.lb-poster-wrap');
-                  if (!wrap) return;
-                  const rect = wrap.getBoundingClientRect();
-                  const px = (e.clientX - rect.left) / rect.width;
-                  const py = (e.clientY - rect.top) / rect.height;
-                  const rx = (0.5 - py) * 10;
-                  const ry = (px - 0.5) * 12;
-                  wrap.style.transform = `translateY(-5px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-                  wrap.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
-                  wrap.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
-                }}
-                onMouseLeave={(e) => {
-                  const wrap = e.currentTarget.querySelector('.lb-poster-wrap');
-                  if (wrap) wrap.style.transform = '';
-                }}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTitle(film.title); } }}
               >
-                <div className="lb-poster-wrap" style={{ background: film.poster ? '#12131d' : hashPalette(film.title) }}>
-                  <div className="lb-glare" />
+                <div className="lb-poster-wrap" style={{ background: film.poster ? '#181a20' : hashPalette(film.title) }}>
                   {film.poster ? (
                     <img src={film.poster} alt={`${film.title} poster`} className="lb-poster-img" loading="lazy" />
                   ) : (
                     <div className="lb-typographic-poster">
-                      <span className="lb-tp-badge">{film.reReleaseYear || latest.show_date.slice(0, 4)} &middot; {film.language || 'THEATRICAL'}</span>
+                      <span className="lb-tp-badge">{film.reReleaseYear || latest.show_date.slice(0, 4)}</span>
                       <div className="lb-tp-title">{film.title}</div>
                       <div className="lb-tp-footer">
                         <span>{latest.screen_format}</span>
@@ -266,40 +230,13 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                     </div>
                   )}
 
-                  <div className="lb-overlay-top" style={{ zIndex: 3 }}>
-                    {film.visits.length > 1 && (
-                      <span className="badge gold" style={{ fontSize: 10, padding: '3px 7px' }}>
-                        <Repeat size={10} /> {film.visits.length}&times;
-                      </span>
-                    )}
-                    {film.reReleaseYear && (
-                      <span className="badge coral" style={{ fontSize: 10, padding: '3px 7px' }}>
-                        {film.reReleaseYear}
-                      </span>
-                    )}
-                    {hasPremium && (
-                      <span className="badge teal" style={{ fontSize: 10, padding: '3px 7px' }}>
-                        {film.visits.some((x) => /DOLBY CINEMA/i.test(x.screen_format))
-                          ? 'Dolby'
-                          : film.visits.some((x) => /4DX/i.test(x.screen_format))
-                          ? '4DX'
-                          : 'IMAX'}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="lb-bottom-strip">
-                    <span>{formatDateShort(film.latestDate).slice(0, 6)}</span>
-                    <span style={{ color: '#ffe082' }}>{formatINR(film.totalIndividualSpend)}</span>
-                  </div>
-
                   <div className="lb-hover-meta">
-                    <div style={{ fontWeight: 800, fontSize: 13.5 }}>{film.title}</div>
-                    <div style={{ fontSize: 11, color: '#d0d3e2', marginTop: 4 }}>{latest.theater_name}</div>
-                    <div style={{ fontSize: 11, color: '#00e5c4', marginTop: 4 }}>{latest.screen_format}</div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: 11.5, fontWeight: 700, color: '#ffe082' }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{film.title}</div>
+                    <div style={{ fontSize: 11.5, color: '#a8acb8', marginTop: 4 }}>{latest.theater_name}</div>
+                    <div style={{ fontSize: 11, color: 'var(--accent)', marginTop: 3 }}>{latest.screen_format}</div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11.5, color: '#f2f2f3' }}>
                       <span>{formatDateShort(film.latestDate)}</span>
-                      <span>Click for details</span>
+                      <span>{formatINR(film.totalIndividualSpend)}</span>
                     </div>
                   </div>
                 </div>
@@ -307,13 +244,12 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                 <div className="lb-caption">
                   <div className="lb-caption-title" title={film.title}>{film.title}</div>
                   <div className="lb-caption-sub">
-                    <span>{formatINR(film.totalIndividualSpend)}</span>
                     <span>
-                      {film.rating > 0 ? (
-                        <span style={{ color: '#f5c451' }}>{'★'.repeat(film.rating)}</span>
-                      ) : (
-                        latest.platform === 'BookMyShow' ? 'BMS' : latest.platform === 'District' ? 'District' : 'Offline'
-                      )}
+                      {formatDateShort(film.latestDate).slice(0, 6)} &middot; {formatINR(film.totalIndividualSpend)}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      {film.visits.length > 1 && <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{film.visits.length}&times;</span>}
+                      {film.rating > 0 && <span style={{ color: 'var(--accent)' }}>{'★'.repeat(film.rating)}</span>}
                     </span>
                   </div>
                 </div>
@@ -327,12 +263,12 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
             <table className="ledger">
               <thead>
                 <tr>
-                  <th>Watched</th>
+                  <th>Date</th>
                   <th>Film</th>
                   <th>Theater &amp; Format</th>
                   <th>Platform</th>
                   <th>Your Cost</th>
-                  <th>Rating / Notes</th>
+                  <th>Rating</th>
                   <th></th>
                 </tr>
               </thead>
@@ -349,10 +285,10 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           {poster ? (
-                            <img src={poster} alt="" style={{ width: 32, height: 48, objectFit: 'cover', borderRadius: 5, flexShrink: 0 }} />
+                            <img src={poster} alt="" style={{ width: 30, height: 45, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />
                           ) : (
-                            <div style={{ width: 32, height: 48, borderRadius: 5, background: hashPalette(v.movie_title), display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 800, color: '#ffe082', flexShrink: 0 }}>
-                              <Film size={13} />
+                            <div style={{ width: 30, height: 45, borderRadius: 4, background: '#1c1f26', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                              <Film size={12} color="#8f939e" />
                             </div>
                           )}
                           <div>
@@ -365,8 +301,8 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                         <div>{v.theater_name}</div>
                         <div className="card-sub">{v.screen_format}</div>
                       </td>
-                      <td><span className="badge">{v.platform}</span></td>
-                      <td><strong style={{ color: '#ffe082' }}>{formatINR(pp)}</strong></td>
+                      <td style={{ color: 'var(--muted)' }}>{v.platform}</td>
+                      <td style={{ fontFamily: 'var(--mono)', fontSize: 12.5 }}>{formatINR(pp)}</td>
                       <td>
                         <div className="star-picker">
                           {[1, 2, 3, 4, 5].map((s) => (
@@ -374,7 +310,7 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                               key={s}
                               type="button"
                               className={`star-btn ${Number(v.rating || 0) >= s ? 'filled' : ''}`}
-                              style={{ fontSize: 15 }}
+                              style={{ fontSize: 14 }}
                               onClick={() => handleRateVisit(v, s)}
                               title={`Rate ${s} star${s > 1 ? 's' : ''}`}
                             >
@@ -385,7 +321,7 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                         {v.notes && <div className="card-sub">{v.notes}</div>}
                       </td>
                       <td>
-                        <button type="button" className="btn" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => onEditVisit(v)}>
+                        <button type="button" className="btn" style={{ padding: '4px 9px', fontSize: 12 }} onClick={() => onEditVisit(v)}>
                           Edit
                         </button>
                       </td>
@@ -398,12 +334,12 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
         </div>
       )}
 
-      {/* Film Detail Modal with Live Star Rating */}
+      {/* Film Detail Modal */}
       {selectedFilm && (
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setSelectedTitle(null); }}>
-          <div className="modal-card" style={{ maxWidth: 700 }}>
+          <div className="modal-card" style={{ maxWidth: 680 }}>
             <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap' }}>
-              <div className="lb-poster-wrap" style={{ width: 165, height: 245, flexShrink: 0, borderRadius: 14, background: selectedFilm.poster ? '#12131d' : hashPalette(selectedFilm.title) }}>
+              <div className="lb-poster-wrap" style={{ width: 156, height: 234, flexShrink: 0, borderRadius: 6, background: selectedFilm.poster ? '#181a20' : hashPalette(selectedFilm.title) }}>
                 {selectedFilm.poster ? (
                   <img src={selectedFilm.poster} alt={selectedFilm.title} className="lb-poster-img" />
                 ) : (
@@ -413,26 +349,26 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                 )}
               </div>
 
-              <div style={{ flex: 1, minWidth: 250 }}>
+              <div style={{ flex: 1, minWidth: 240 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                  <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{selectedFilm.title}</h2>
+                  <h2 style={{ margin: 0, fontFamily: 'var(--sans)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>{selectedFilm.title}</h2>
                   <button type="button" className="btn" onClick={() => setSelectedTitle(null)}>Close</button>
                 </div>
-                <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                  <span className="badge gold">{selectedFilm.visits.length} Visit{selectedFilm.visits.length > 1 ? 's' : ''}</span>
-                  <span className="badge teal">Your Ticket Total: {formatINR(selectedFilm.totalIndividualSpend)}</span>
-                  {selectedFilm.reReleaseYear && <span className="badge coral">Original Year: {selectedFilm.reReleaseYear}</span>}
+                <div className="editorial-stats" style={{ marginTop: 6 }}>
+                  <span><strong>{selectedFilm.visits.length}</strong> visit{selectedFilm.visits.length > 1 ? 's' : ''}</span>
+                  <span><strong>{formatINR(selectedFilm.totalIndividualSpend)}</strong> your share</span>
+                  {selectedFilm.reReleaseYear && <span>Original year <strong>{selectedFilm.reReleaseYear}</strong></span>}
                 </div>
 
                 <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {selectedFilm.visits.map((v) => {
                     const pp = Number(v.total_ticket_amount || 0) / Math.max(1, Number(v.ticket_count || 1));
                     return (
-                      <div key={v.id} style={{ padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)' }}>
+                      <div key={v.id} style={{ padding: 12, borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--border)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <strong><Calendar size={12} style={{ verticalAlign: '-1px', marginRight: 5 }} />{formatDateShort(v.show_date)} &middot; {v.show_time}</strong>
+                          <span style={{ fontWeight: 600 }}><Calendar size={12} style={{ verticalAlign: '-1px', marginRight: 5 }} />{formatDateShort(v.show_date)} &middot; {v.show_time}</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div className="star-picker" title="Click to rate in DB">
+                            <div className="star-picker" title="Rate in DB">
                               {[1, 2, 3, 4, 5].map((s) => (
                                 <button
                                   key={s}
@@ -445,7 +381,7 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                               ))}
                             </div>
                             <button type="button" className="btn" style={{ padding: '4px 9px', fontSize: 11 }} onClick={() => { setSelectedTitle(null); onEditVisit(v); }}>
-                              Edit Details
+                              Edit
                             </button>
                           </div>
                         </div>
@@ -453,9 +389,9 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
                           <MapPin size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />{v.theater_name} ({v.screen_format})
                         </div>
                         <div className="card-sub" style={{ marginTop: 4 }}>
-                          Platform: <strong style={{ color: '#fff' }}>{v.platform}</strong> &middot; Your Share: <strong style={{ color: '#ffe082' }}>{formatINR(pp)}</strong>
+                          {v.platform} &middot; <strong style={{ color: 'var(--text)' }}>{formatINR(pp)}</strong>
                           {v.runtime_mins ? <> &middot; <Clock size={11} style={{ verticalAlign: '-1px' }} /> {v.runtime_mins}m</> : null}
-                          {v.rating ? <> &middot; <Star size={11} style={{ verticalAlign: '-1px', color: '#f5c451' }} /> {v.rating}/5</> : null}
+                          {v.rating ? <> &middot; <Star size={11} style={{ verticalAlign: '-1px', color: 'var(--accent)' }} /> {v.rating}/5</> : null}
                         </div>
                       </div>
                     );

@@ -3,7 +3,7 @@ import { Clock, Film, IndianRupee, MapPin, Sparkles, Flame, Moon, Users } from '
 import { formatINR, formatDateShort, formatMinutes } from '../utils/analytics';
 import AnimatedNumber from './AnimatedNumber';
 
-const RING_COLORS = ['#ff4d6d', '#00e5c4', '#f5c451', '#a77bff'];
+const RING_COLORS = ['#e2b04a', '#4fb38c', '#7f8699', '#c47b5c'];
 
 export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvgMins, onOpenAdd, onSelectTheater }) {
   const [pulseMode, setPulseMode] = useState('visits'); // 'visits' | 'spend'
@@ -23,12 +23,12 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
     <div>
       {/* Primary KPI Cards */}
       <div className="kpi-grid">
-        <div className="card gold-border">
+        <div className="card">
           <div className="card-kicker">
             <span>Individual Ticket Spend</span>
-            <IndianRupee size={15} color="#f5c451" />
+            <IndianRupee size={14} color="#8f939e" />
           </div>
-          <div className="card-value" style={{ color: '#ffe082' }}>
+          <div className="card-value" style={{ color: 'var(--accent)' }}>
             <AnimatedNumber value={stats.spending.totalIndividualTicketSpend} format={formatINR} />
           </div>
           <div className="card-sub">
@@ -39,9 +39,9 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
         <div className="card">
           <div className="card-kicker">
             <span>Total Out-of-Pocket</span>
-            <Sparkles size={15} color="#00e5c4" />
+            <Sparkles size={14} color="#8f939e" />
           </div>
-          <div className="card-value" style={{ color: '#00e5c4' }}>
+          <div className="card-value">
             <AnimatedNumber value={stats.spending.totalAllOutOfPocket} format={formatINR} />
           </div>
           <div className="card-sub">
@@ -52,10 +52,10 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
         <div className="card">
           <div className="card-kicker">
             <span>Visits &amp; Unique Films</span>
-            <Film size={15} color="#ff4d6d" />
+            <Film size={14} color="#8f939e" />
           </div>
           <div className="card-value">
-            <AnimatedNumber value={stats.totalVisits} /> <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>visits / <AnimatedNumber value={stats.uniqueMoviesCount} /> unique</span>
+            <AnimatedNumber value={stats.totalVisits} /> <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 500 }}>/ <AnimatedNumber value={stats.uniqueMoviesCount} /> unique</span>
           </div>
           <div className="card-sub">
             H1: {stats.h1Visits} &middot; H2: {stats.h2Visits} &middot; Repeats: {stats.repeatWatchTitlesCount} titles ({stats.extraRepeatVisitsCount} extra)
@@ -65,16 +65,16 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
         <div className="card">
           <div className="card-kicker">
             <span>Places &amp; Time in Theaters</span>
-            <Clock size={15} color="#a77bff" />
+            <Clock size={14} color="#8f939e" />
           </div>
           <div className="card-value">
-            <AnimatedNumber value={stats.theatersRanked.length} /> <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>venues</span>
+            <AnimatedNumber value={stats.theatersRanked.length} /> <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 500 }}>venues</span>
           </div>
           <div className="card-sub">
             {stats.timeSpent.loggedRuntimeCount > 0
-              ? `Logged: ${formatMinutes(stats.timeSpent.loggedRuntimeMins)} (${stats.timeSpent.loggedRuntimeCount}/${stats.totalVisits} films)`
-              : `No per-film runtimes logged yet`}
-            {' '}&middot; Est. total: <strong style={{ color: '#fff' }}><AnimatedNumber value={stats.timeSpent.estimatedTotalMins} format={formatMinutes} /></strong>
+              ? `Logged: ${formatMinutes(stats.timeSpent.loggedRuntimeMins)} (${stats.timeSpent.loggedRuntimeCount}/${stats.totalVisits})`
+              : `No per-film runtimes logged`}
+            {' '}&middot; Est. <strong style={{ color: 'var(--text)' }}><AnimatedNumber value={stats.timeSpent.estimatedTotalMins} format={formatMinutes} /></strong>
           </div>
         </div>
       </div>
@@ -125,7 +125,7 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
                   style={{ background: isSel ? 'rgba(245,196,81,0.1)' : 'transparent', border: isSel ? '1px solid rgba(245,196,81,0.38)' : '1px solid transparent', borderRadius: 10, padding: '4px 2px', cursor: 'pointer' }}
                   title={`Click to inspect ${m.full}`}
                 >
-                  <div className="month-val" style={{ color: val === 0 ? '#65697b' : isPeak ? '#00e5c4' : '#ffe082' }}>
+                  <div className="month-val" style={{ color: val === 0 ? 'var(--subtle)' : isPeak ? 'var(--accent)' : 'var(--muted)' }}>
                     {pulseMode === 'visits' ? m.visits : val > 0 ? `₹${Math.round(val)}` : '0'}
                   </div>
                   <div className="month-bar-track">
@@ -134,7 +134,7 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
                       style={{ height: `${pct}%` }}
                     />
                   </div>
-                  <div className="month-lbl" style={{ color: isSel ? '#ffe082' : isPeak ? '#00e5c4' : undefined }}>{m.short}</div>
+                  <div className="month-lbl" style={{ color: isSel || isPeak ? 'var(--accent)' : undefined }}>{m.short}</div>
                 </button>
               );
             })}
