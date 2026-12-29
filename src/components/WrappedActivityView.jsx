@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Clapperboard, Calendar, Sparkles, Ticket } from 'lucide-react';
+import { Clapperboard, Calendar, Film, Sparkles, Ticket } from 'lucide-react';
 import { formatDateShort, formatINR, formatMinutes } from '../utils/analytics';
+import { getPosterForVisit } from '../data/posters';
 import ReelStudio from './ReelStudio';
 
 export default function WrappedActivityView({ stats, yearLabel }) {
@@ -143,6 +144,7 @@ export default function WrappedActivityView({ stats, yearLabel }) {
                 const pp = Number(v.total_ticket_amount || 0) / Math.max(1, Number(v.ticket_count || 1));
                 const isBms = v.platform === 'BookMyShow';
                 const isDist = v.platform === 'District';
+                const poster = getPosterForVisit(v);
                 return (
                   <div
                     key={v.id}
@@ -151,7 +153,7 @@ export default function WrappedActivityView({ stats, yearLabel }) {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: 14,
-                      padding: '12px 16px',
+                      padding: '10px 14px',
                       borderRadius: 12,
                       background: 'rgba(255,255,255,0.035)',
                       border: '1px solid rgba(255,255,255,0.08)',
@@ -159,10 +161,17 @@ export default function WrappedActivityView({ stats, yearLabel }) {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <span className={`badge ${isBms ? 'coral' : isDist ? 'teal' : 'gold'}`}>{v.platform}</span>
+                      {poster ? (
+                        <img src={poster} alt="" style={{ width: 34, height: 50, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid rgba(255,255,255,0.14)' }} />
+                      ) : (
+                        <div style={{ width: 34, height: 50, borderRadius: 6, background: '#161824', display: 'grid', placeItems: 'center', flexShrink: 0 }}><Film size={14} color="#f5c451" /></div>
+                      )}
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: 14.5 }}>{v.movie_title}</div>
-                        <div className="card-sub" style={{ marginTop: 2 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 800, fontSize: 14.5 }}>{v.movie_title}</span>
+                          <span className={`badge ${isBms ? 'coral' : isDist ? 'teal' : 'gold'}`}>{v.platform}</span>
+                        </div>
+                        <div className="card-sub" style={{ marginTop: 3 }}>
                           {formatDateShort(v.show_date)} &middot; {v.show_time} &middot; {v.theater_name} &middot; {v.screen_format}
                         </div>
                       </div>

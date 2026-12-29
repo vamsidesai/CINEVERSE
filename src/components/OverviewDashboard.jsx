@@ -4,11 +4,16 @@ import { formatINR, formatDateShort, formatMinutes } from '../utils/analytics';
 
 export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvgMins, onOpenAdd, onSelectTheater }) {
   const [pulseMode, setPulseMode] = useState('visits'); // 'visits' | 'spend'
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState(null);
 
   const maxSpend = Math.max(...stats.monthly.map(m => m.individualSpend), 0);
   const peakLabel = stats.peakMonths.length
     ? `${stats.peakMonths.map(m => m.full).join(', ')} (${stats.maxMonthlyVisits})`
     : 'None';
+
+  const selectedMonthVisits = selectedMonthIdx !== null
+    ? stats.visits.filter((v) => Number(v.show_date?.slice(5, 7)) === selectedMonthIdx + 1)
+    : [];
 
   return (
     <div>
@@ -106,8 +111,16 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
               const maxVal = pulseMode === 'visits' ? stats.maxMonthlyVisits : maxSpend;
               const pct = maxVal > 0 ? Math.max(val > 0 ? 8 : 2, (val / maxVal) * 100) : 2;
               const isPeak = val > 0 && val === maxVal;
+              const isSel = selectedMonthIdx === m.monthIndex;
               return (
-                <div className="month-col" key={m.short}>
+                <button
+                  type="button"
+                  className="month-col"
+                  key={m.short}
+                  onClick={() => setSelectedMonthIdx(isSel ? null : m.monthIndex)}
+                  style={{ background: isSel ? 'rgba(245,196,81,0.1)' : 'transparent', border: isSel ? '1px solid rgba(245,196,81,0.38)' : '1px solid transparent', borderRadius: 10, padding: '4px 2px', cursor: 'pointer' }}
+                  title={`Click to inspect ${m.full}`}
+                >
                   <div className="month-val" style={{ color: val === 0 ? '#65697b' : isPeak ? '#00e5c4' : '#ffe082' }}>
                     {pulseMode === 'visits' ? m.visits : val > 0 ? `₹${Math.round(val)}` : '0'}
                   </div>
@@ -115,14 +128,34 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
                     <div
                       className={`month-bar ${val === 0 ? 'empty' : ''} ${isPeak ? 'peak' : ''}`}
                       style={{ height: `${pct}%` }}
-                      title={`${m.full}: ${m.visits} visits, ${formatINR(m.individualSpend)} individual spend`}
                     />
                   </div>
-                  <div className="month-lbl" style={{ color: isPeak ? '#00e5c4' : undefined }}>{m.short}</div>
-                </div>
+                  <div className="month-lbl" style={{ color: isSel ? '#ffe082' : isPeak ? '#00e5c4' : undefined }}>{m.short}</div>
+                </button>
               );
             })}
           </div>
+          {selectedMonthIdx !== null && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <strong style={{ fontSize: 13, color: '#ffe082' }}>
+                  {stats.monthly[selectedMonthIdx].full} ({selectedMonthVisits.length} visits &middot; {formatINR(stats.monthly[selectedMonthIdx].individualSpend)})
+                </strong>
+                <button type="button" className="btn" style={{ padding: '3px 8px', fontSize: 11 }} onClick={() => setSelectedMonthIdx(null)}>Clear</button>
+              </div>
+              {selectedMonthVisits.length === 0 ? (
+                <div className="card-sub">No theater visits in {stats.monthly[selectedMonthIdx].full}.</div>
+              ) : (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {selectedMonthVisits.map((v) => (
+                    <span className="badge" key={v.id}>
+                      {formatDateShort(v.show_date).slice(0, 6)} &middot; {v.movie_title} ({formatINR(Number(v.total_ticket_amount || 0) / Math.max(1, Number(v.ticket_count || 1)))})
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Time Spent + Cost Extremes */}

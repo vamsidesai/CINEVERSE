@@ -20,12 +20,21 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: radial-gradient(circle at 15% 0%, #1d1607 0%, #08090e 45%, #06070b 100%);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(245, 196, 81, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(0, 229, 196, 0.08) 0%, transparent 38%),
+    #07080d;
   color: var(--text);
-  font-family: 'Bahnschrift', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Outfit', 'Bahnschrift', 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+::-webkit-scrollbar-thumb { background: rgba(245, 196, 81, 0.25); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(245, 196, 81, 0.48); }
 
 button, input, select, textarea {
   font-family: inherit;
@@ -212,16 +221,18 @@ button, input, select, textarea {
 }
 
 .card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 20px;
-  backdrop-filter: blur(12px);
+  background: rgba(18, 20, 30, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  padding: 20px 22px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
 .card.gold-border {
-  border-color: var(--border-strong);
-  background: linear-gradient(145deg, rgba(245, 196, 81, 0.08), rgba(18, 20, 30, 0.9));
+  border-color: rgba(245, 196, 81, 0.36);
+  background: linear-gradient(145deg, rgba(245, 196, 81, 0.09), rgba(16, 18, 28, 0.92));
 }
 
 .card-kicker {
@@ -688,9 +699,100 @@ table.ledger tr:hover td {
 /* Letterboxd-style Poster Wall */
 .lb-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 20px 18px;
 }
+
+.quick-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.chip-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.chip-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.chip-btn.active {
+  background: rgba(245, 196, 81, 0.18);
+  border-color: rgba(245, 196, 81, 0.5);
+  color: var(--gold-bright);
+}
+
+.lb-poster-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 56%, rgba(6, 7, 12, 0.84) 100%);
+  pointer-events: none;
+}
+
+.lb-bottom-strip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 9px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+
+.lb-hover-meta {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: linear-gradient(180deg, rgba(8, 9, 14, 0.28) 0%, rgba(8, 9, 14, 0.95) 68%);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.star-picker {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.star-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px;
+  color: rgba(255, 255, 255, 0.22);
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.star-btn:hover { transform: scale(1.18); }
+.star-btn.filled { color: var(--gold); }
 
 .lb-card {
   cursor: pointer;

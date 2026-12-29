@@ -332,6 +332,7 @@ export default function App() {
               stats={stats}
               onOpenAdd={() => setModalVisit('new')}
               onEditVisit={(v) => setModalVisit(v)}
+              onQuickSave={handleSaveVisit}
             />
           )}
 
