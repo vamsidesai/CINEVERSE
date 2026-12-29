@@ -7,6 +7,7 @@ import {
   Clapperboard,
   Film,
   LogOut,
+  User,
 } from 'lucide-react';
 import { computeAnalytics, formatINR } from './utils/analytics';
 import LoginPage from './components/LoginPage';
@@ -14,6 +15,7 @@ import FilmsDiaryView from './components/FilmsDiaryView';
 import MetricsView from './components/MetricsView';
 import WrappedActivityView from './components/WrappedActivityView';
 import VisitModal from './components/VisitModal';
+import ProfileModal from './components/ProfileModal';
 
 const SIDEBAR_STORAGE_KEY = 'cinema-ledger-sidebar-collapsed-v1';
 const AUTH_TOKEN_KEY = 'cineverse-auth-token-v1';
@@ -27,6 +29,8 @@ export default function App() {
   const [visits, setVisits] = useState([]);
   const [dataLoading, setDataLoading] = useState(false);
   const [assumedAvgMins, setAssumedAvgMins] = useState(145);
+  const [preferences, setPreferences] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
@@ -114,11 +118,12 @@ export default function App() {
 
     async function hydrateUserRecords() {
       try {
-        const [vRes, sRes] = await Promise.all([
+        const [vRes, sRes, pRes] = await Promise.all([
           fetch('/api/visits', { headers: authHeaders() }),
           fetch('/api/settings', { headers: authHeaders() }),
+          fetch('/api/preferences', { headers: authHeaders() }),
         ]);
-        if (vRes.status === 401 || sRes.status === 401) {
+        if (vRes.status === 401 || sRes.status === 401 || pRes.status === 401) {
           if (active) clearSession();
           return;
         }
@@ -133,6 +138,12 @@ export default function App() {
           const mins = Number(sJson?.settings?.assumed_avg_mins);
           if (active && Number.isFinite(mins) && mins >= 60) {
             setAssumedAvgMins(mins);
+          }
+        }
+        if (pRes.ok) {
+          const pJson = await pRes.json();
+          if (active && pJson?.preferences) {
+            setPreferences(pJson.preferences);
           }
         }
       } catch {
@@ -167,6 +178,51 @@ export default function App() {
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ assumed_avg_mins: nextMins }),
     }).catch(() => {});
+  }
+
+  async function handleSaveProfile({ username, preferences: nextPrefs }) {
+    if (!authToken) return;
+    try {
+      const requests = [
+        fetch('/api/preferences', {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(nextPrefs),
+        }),
+      ];
+      const nameChanged = username && username !== currentUser?.username;
+      if (nameChanged) {
+        requests.push(
+          fetch('/api/auth/me', {
+            method: 'PUT',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ username }),
+          })
+        );
+      }
+
+      const responses = await Promise.all(requests);
+      if (responses.some((r) => r.status === 401)) {
+        clearSession();
+        return;
+      }
+
+      const [prefRes, meRes] = responses;
+      if (prefRes?.ok) {
+        const prefJson = await prefRes.json();
+        if (prefJson?.preferences) setPreferences(prefJson.preferences);
+        if (Number.isFinite(Number(nextPrefs.assumed_avg_mins))) {
+          setAssumedAvgMins(Number(nextPrefs.assumed_avg_mins));
+        }
+      }
+      if (meRes?.ok) {
+        const meJson = await meRes.json();
+        if (meJson?.user) setCurrentUser(meJson.user);
+      }
+      pushToast('Profile saved');
+    } catch {
+      pushToast('Failed to update profile');
+    }
   }
 
   useEffect(() => {
@@ -369,6 +425,65 @@ export default function App() {
             );
           })}
         </nav>
+
+        <div className="sidebar-footer">
+          {sidebarCollapsed ? (
+            <div className="sidebar-footer-collapsed">
+              <button
+                type="button"
+                className="sidebar-icon-btn"
+                onClick={() => setProfileOpen(true)}
+                title={`View Profile · ${currentUser?.username || currentUser?.email || 'Account'}`}
+                aria-label="View Profile"
+              >
+                <User size={16} />
+              </button>
+              <button
+                type="button"
+                className="sidebar-icon-btn danger"
+                onClick={handleLogout}
+                title="Log out"
+                aria-label="Log out"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          ) : (
+            <div className="sidebar-account-box">
+              <button
+                type="button"
+                className="sidebar-user-card"
+                onClick={() => setProfileOpen(true)}
+                title="Open account profile"
+              >
+                <span className="user-avatar">
+                  {((currentUser?.username || currentUser?.email || 'U').trim().slice(0, 2)).toUpperCase()}
+                </span>
+                <span className="sidebar-user-meta">
+                  <span className="sidebar-user-name">{currentUser?.username || 'Cinema Member'}</span>
+                  <span className="sidebar-user-email">{currentUser?.email || ''}</span>
+                </span>
+              </button>
+
+              <div className="sidebar-user-actions">
+                <button
+                  type="button"
+                  className="btn sidebar-action-btn"
+                  onClick={() => setProfileOpen(true)}
+                >
+                  <User size={13} /> View Profile
+                </button>
+                <button
+                  type="button"
+                  className="btn danger sidebar-action-btn"
+                  onClick={handleLogout}
+                >
+                  <LogOut size={13} /> Log out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </aside>
 
       <div className="content-area">
@@ -379,21 +494,18 @@ export default function App() {
             </strong>
           </div>
 
-          <div className="nav-actions">
-            {currentUser?.username && (
-              <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                {currentUser.username}
-              </span>
-            )}
-            <select className="select-pill" value={yearFilter} onChange={(e) => setYearFilter(e.target.value)} aria-label="Filter year">
+          <div className="topbar-filter">
+            <select
+              className="select-pill year-filter-select"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              aria-label="Filter activity year"
+            >
               {availableYears.map((y) => (
                 <option key={y} value={y}>{y} Activity</option>
               ))}
               <option value="ALL">All Years</option>
             </select>
-            <button type="button" className="btn" onClick={handleLogout} title={currentUser?.email ? `Signed in as ${currentUser.email}` : 'Log out'}>
-              <LogOut size={14} /> Log out
-            </button>
           </div>
         </header>
 
@@ -461,6 +573,19 @@ export default function App() {
           theaters={uniqueTheaterNames}
           onClose={() => setModalVisit(null)}
           onSave={handleSaveVisit}
+        />
+      )}
+
+      {profileOpen && (
+        <ProfileModal
+          user={currentUser}
+          preferences={preferences}
+          onSaveProfile={handleSaveProfile}
+          onLogout={() => {
+            setProfileOpen(false);
+            handleLogout();
+          }}
+          onClose={() => setProfileOpen(false)}
         />
       )}
     </div>

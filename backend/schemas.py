@@ -63,6 +63,10 @@ class AuthResetPayload(BaseModel):
     reset_token: str = ""
 
 
+class AuthProfileUpdatePayload(BaseModel):
+    username: str = Field(..., min_length=1, max_length=80)
+
+
 class PreferencesPayload(BaseModel):
     theme: str = "editorial-gold"
     default_city: str = "Bengaluru"

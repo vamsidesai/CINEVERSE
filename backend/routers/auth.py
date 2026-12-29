@@ -12,6 +12,7 @@ from models import get_conn, ph, row_to_user, seed_defaults_for_user
 from schemas import (
     AuthForgotPayload,
     AuthLoginPayload,
+    AuthProfileUpdatePayload,
     AuthRegisterPayload,
     AuthResetPayload,
 )
@@ -116,6 +117,24 @@ def auth_logout(authorization: str | None = Header(default=None)):
 @router.get("/me")
 def auth_me(current_user: dict[str, Any] = Depends(get_current_user)):
     return {"user": current_user}
+
+
+@router.put("/me")
+def auth_update_me(payload: AuthProfileUpdatePayload, current_user: dict[str, Any] = Depends(get_current_user)):
+    username = payload.username.strip()
+    if not username:
+        raise HTTPException(status_code=400, detail="Display name cannot be empty")
+    now_sql = "NOW()" if USE_POSTGRES else "datetime('now')"
+    with get_conn() as conn:
+        conn.execute(
+            f"UPDATE users SET username = {ph()}, updated_at = {now_sql} WHERE id = {ph()}",
+            (username, current_user["id"]),
+        )
+        row = conn.execute(
+            f"SELECT id, username, email, is_active, is_owner, created_at, updated_at FROM users WHERE id = {ph()}",
+            (current_user["id"],),
+        ).fetchone()
+    return {"user": row_to_user(row)}
 
 
 @router.post("/forgot-password")
