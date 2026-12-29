@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Clapperboard, Calendar, Sparkles, Ticket } from 'lucide-react';
+import { Clapperboard, Calendar, Film, Sparkles, Ticket } from 'lucide-react';
 import { formatDateShort, formatINR, formatMinutes } from '../utils/analytics';
+import { getPosterForVisit } from '../data/posters';
 import ReelStudio from './ReelStudio';
 
 export default function WrappedActivityView({ stats, yearLabel }) {
@@ -41,23 +42,23 @@ export default function WrappedActivityView({ stats, yearLabel }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Top Switcher: Year Activity Summary vs 9:16 Animated Reel Studio */}
-      <div className="card gold-border" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+      <div className="editorial-header" style={{ marginBottom: 4 }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>BookMyShow &amp; District {yearLabel} Wrapped</h2>
-            <span className="badge gold">{stats.totalVisits} Total Activity</span>
-          </div>
-          <div className="card-sub">
-            Switch between your full BookMyShow + District year activity ledger and the 18-scene 9:16 Animated Reel Studio.
+          <h2 className="editorial-title">BookMyShow &amp; District {yearLabel}</h2>
+          <div className="editorial-stats">
+            <span><strong>{stats.totalVisits}</strong> total outings</span>
+            <span>BookMyShow <strong>{bmsVisits.length}</strong> ({formatINR(bmsSpend)})</span>
+            <span>District <strong>{distVisits.length}</strong> ({formatINR(distSpend)})</span>
+            <span>Box Office &amp; Friends <strong>{offlineVisits.length}</strong> ({formatINR(offSpend)})</span>
           </div>
         </div>
 
         <div className="nav-tabs">
           <button type="button" className={`tab-btn ${subMode === 'activity' ? 'active' : ''}`} onClick={() => setSubMode('activity')}>
-            <Sparkles size={14} /> Year Activity Breakdown
+            <Sparkles size={13} /> Year Activity
           </button>
           <button type="button" className={`tab-btn ${subMode === 'reel' ? 'active' : ''}`} onClick={() => setSubMode('reel')}>
-            <Clapperboard size={14} /> 9:16 Wrapped Reel Studio
+            <Clapperboard size={13} /> 9:16 Reel Studio
           </button>
         </div>
       </div>
@@ -68,28 +69,28 @@ export default function WrappedActivityView({ stats, yearLabel }) {
         <>
           {/* Platform Wrapped Cards: BookMyShow vs District vs Offline */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-            <div className="card" style={{ borderColor: 'rgba(255, 77, 109, 0.35)' }}>
+            <div className="card">
               <div className="card-kicker">
-                <span style={{ color: '#ff8aa0' }}>BOOKMYSHOW WRAPPED</span>
-                <Ticket size={15} color="#ff4d6d" />
+                <span>BookMyShow</span>
+                <Ticket size={14} color="#8f939e" />
               </div>
-              <div className="card-value" style={{ color: '#ff8aa0' }}>{bmsVisits.length} <span style={{ fontSize: 15, color: '#9da1b4' }}>visits</span></div>
+              <div className="card-value" style={{ color: 'var(--accent)' }}>{bmsVisits.length} <span style={{ fontSize: 14, color: 'var(--muted)', fontWeight: 500 }}>visits</span></div>
               <div className="card-sub">
-                Your Share: <strong style={{ color: '#fff' }}>{formatINR(bmsSpend)}</strong> &middot; {stats.totalVisits ? ((bmsVisits.length / stats.totalVisits) * 100).toFixed(1) : '0'}% of year
+                Your Share: <strong style={{ color: 'var(--text)' }}>{formatINR(bmsSpend)}</strong> &middot; {stats.totalVisits ? ((bmsVisits.length / stats.totalVisits) * 100).toFixed(1) : '0'}% of year
               </div>
               <div className="card-sub" style={{ marginTop: 8 }}>
-                Top Format Highlights: Dolby Cinema (Avengers: Doomsday), IMAX (Avatar 3, Street Fighter)
+                Highlights: Dolby Cinema (Avengers: Doomsday), IMAX (Avatar 3, Street Fighter)
               </div>
             </div>
 
-            <div className="card" style={{ borderColor: 'rgba(0, 229, 196, 0.35)' }}>
+            <div className="card">
               <div className="card-kicker">
-                <span style={{ color: '#00e5c4' }}>DISTRICT WRAPPED</span>
-                <Ticket size={15} color="#00e5c4" />
+                <span>District</span>
+                <Ticket size={14} color="#8f939e" />
               </div>
-              <div className="card-value" style={{ color: '#00e5c4' }}>{distVisits.length} <span style={{ fontSize: 15, color: '#9da1b4' }}>visits</span></div>
+              <div className="card-value" style={{ color: 'var(--sage)' }}>{distVisits.length} <span style={{ fontSize: 14, color: 'var(--muted)', fontWeight: 500 }}>visits</span></div>
               <div className="card-sub">
-                Your Share: <strong style={{ color: '#fff' }}>{formatINR(distSpend)}</strong> &middot; {stats.totalVisits ? ((distVisits.length / stats.totalVisits) * 100).toFixed(1) : '0'}% of year
+                Your Share: <strong style={{ color: 'var(--text)' }}>{formatINR(distSpend)}</strong> &middot; {stats.totalVisits ? ((distVisits.length / stats.totalVisits) * 100).toFixed(1) : '0'}% of year
               </div>
               <div className="card-sub" style={{ marginTop: 8 }}>
                 Highlights: 10× Vinayaka 4K Atmos, Dune 3 IMAX 2D, 4DX-2D, Panjaa (2011) Re-release
@@ -98,12 +99,12 @@ export default function WrappedActivityView({ stats, yearLabel }) {
 
             <div className="card">
               <div className="card-kicker">
-                <span>BOX OFFICE &amp; FRIENDS</span>
-                <Calendar size={15} color="#f5c451" />
+                <span>Box Office &amp; Friends</span>
+                <Calendar size={14} color="#8f939e" />
               </div>
-              <div className="card-value">{offlineVisits.length} <span style={{ fontSize: 15, color: '#9da1b4' }}>visits</span></div>
+              <div className="card-value">{offlineVisits.length} <span style={{ fontSize: 14, color: 'var(--muted)', fontWeight: 500 }}>visits</span></div>
               <div className="card-sub">
-                Your Share: <strong style={{ color: '#ffe082' }}>{formatINR(offSpend)}</strong> &middot; Est. Total Year Time: <strong style={{ color: '#fff' }}>{formatMinutes(stats.timeSpent.estimatedTotalMins)}</strong>
+                Your Share: <strong style={{ color: 'var(--text)' }}>{formatINR(offSpend)}</strong> &middot; Est. Total Time: <strong style={{ color: 'var(--text)' }}>{formatMinutes(stats.timeSpent.estimatedTotalMins)}</strong>
               </div>
               <div className="card-sub" style={{ marginTop: 8 }}>
                 Irumudi (with friends), The Odyssey #2 (Double-Header), ENE Repeat #2 (Anantapur)
@@ -143,6 +144,7 @@ export default function WrappedActivityView({ stats, yearLabel }) {
                 const pp = Number(v.total_ticket_amount || 0) / Math.max(1, Number(v.ticket_count || 1));
                 const isBms = v.platform === 'BookMyShow';
                 const isDist = v.platform === 'District';
+                const poster = getPosterForVisit(v);
                 return (
                   <div
                     key={v.id}
@@ -151,7 +153,7 @@ export default function WrappedActivityView({ stats, yearLabel }) {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: 14,
-                      padding: '12px 16px',
+                      padding: '10px 14px',
                       borderRadius: 12,
                       background: 'rgba(255,255,255,0.035)',
                       border: '1px solid rgba(255,255,255,0.08)',
@@ -159,10 +161,17 @@ export default function WrappedActivityView({ stats, yearLabel }) {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <span className={`badge ${isBms ? 'coral' : isDist ? 'teal' : 'gold'}`}>{v.platform}</span>
+                      {poster ? (
+                        <img src={poster} alt="" style={{ width: 34, height: 50, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid rgba(255,255,255,0.14)' }} />
+                      ) : (
+                        <div style={{ width: 34, height: 50, borderRadius: 6, background: '#161824', display: 'grid', placeItems: 'center', flexShrink: 0 }}><Film size={14} color="#f5c451" /></div>
+                      )}
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: 14.5 }}>{v.movie_title}</div>
-                        <div className="card-sub" style={{ marginTop: 2 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 800, fontSize: 14.5 }}>{v.movie_title}</span>
+                          <span className={`badge ${isBms ? 'coral' : isDist ? 'teal' : 'gold'}`}>{v.platform}</span>
+                        </div>
+                        <div className="card-sub" style={{ marginTop: 3 }}>
                           {formatDateShort(v.show_date)} &middot; {v.show_time} &middot; {v.theater_name} &middot; {v.screen_format}
                         </div>
                       </div>

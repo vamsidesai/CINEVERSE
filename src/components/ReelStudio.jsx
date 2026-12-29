@@ -225,7 +225,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           </div>
 
           {current === 0 && (
-            <section className="r-scene t-gold">
+            <section className="r-scene t-gold" key={`0-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">{yearLabel} CINEMA EDITION</div>
                 <h1 className="r-display" style={{ fontSize: 108, marginTop: 22 }}>LIGHTS.<br />CAMERA.<br /><span style={{ color: '#ffe082' }}>WRAPPED.</span></h1>
@@ -248,7 +248,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 1 && (
-            <section className="r-scene t-crimson">
+            <section className="r-scene t-crimson" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">THE BIG PICTURE</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>YOUR <span style={{ color: '#ffe082' }}>{yearLabel}</span><br />MOVIE YEAR</h2>
@@ -277,7 +277,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 2 && (
-            <section className="r-scene t-gold">
+            <section className="r-scene t-gold" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">ATTENDANCE RECORD</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>TOTAL THEATER<br />VISITS</h2>
@@ -301,7 +301,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 3 && (
-            <section className="r-scene t-teal">
+            <section className="r-scene t-teal" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">DIVERSITY ON SCREEN</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>UNIQUE<br /><span style={{ color: '#00e5c4' }}>MOVIES</span></h2>
@@ -320,7 +320,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 4 && (
-            <section className="r-scene t-violet">
+            <section className="r-scene t-violet" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">HALF-YEAR MOMENTUM</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>H1 VS <span style={{ color: '#ffe082' }}>H2</span></h2>
@@ -348,7 +348,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 5 && (
-            <section className="r-scene t-gold">
+            <section className="r-scene t-gold" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">BOOKING CHANNELS</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>PLATFORM<br />BREAKDOWN</h2>
@@ -373,7 +373,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 6 && (
-            <section className="r-scene t-crimson">
+            <section className="r-scene t-crimson" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">WORTH A SECOND TICKET</div>
                 <h2 className="r-display" style={{ marginTop: 20, fontSize: 80 }}>REPEAT<br /><span style={{ color: '#ffe082' }}>WATCHES ({stats.repeatWatches.length})</span></h2>
@@ -398,7 +398,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 7 && (
-            <section className="r-scene t-gold">
+            <section className="r-scene t-gold" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">YOUR HOME TURFS</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>TOP 5 <span style={{ color: '#ffe082' }}>THEATERS</span></h2>
@@ -422,7 +422,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 8 && (
-            <section className="r-scene t-teal">
+            <section className="r-scene t-teal" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">SCREEN SPECS</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>PREMIUM <span style={{ color: '#00e5c4' }}>FORMAT FLEX</span></h2>
@@ -445,7 +445,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 9 && (
-            <section className="r-scene t-midnight">
+            <section className="r-scene t-midnight" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">12-MONTH CADENCE</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>MONTHLY <span style={{ color: '#ffe082' }}>PULSE</span></h2>
@@ -473,7 +473,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 10 && (
-            <section className="r-scene t-midnight">
+            <section className="r-scene t-midnight" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">NIGHT OWL CLUB</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>THE 10 PM <span style={{ color: '#ffe082' }}>RITUAL</span></h2>
@@ -490,7 +490,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 11 && (
-            <section className="r-scene t-crimson">
+            <section className="r-scene t-crimson" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">BACK-TO-BACK MARATHON</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>LONGEST <span style={{ color: '#ff4d6d' }}>STREAK</span></h2>
@@ -509,7 +509,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 12 && (
-            <section className="r-scene t-violet">
+            <section className="r-scene t-violet" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">TWO SHOWS. ONE DAY.</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>DOUBLE-<span style={{ color: '#ffe082' }}>HEADER DAYS</span></h2>
@@ -532,7 +532,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 13 && (
-            <section className="r-scene t-teal">
+            <section className="r-scene t-teal" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">WHO WAS NEXT TO YOU</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>SOLO VS <span style={{ color: '#00e5c4' }}>GROUP</span></h2>
@@ -558,7 +558,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 14 && (
-            <section className="r-scene t-gold">
+            <section className="r-scene t-gold" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">THROWBACK SPOTLIGHT</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>RE-RELEASE <span style={{ color: '#ffe082' }}>SPOTLIGHT</span></h2>
@@ -587,7 +587,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 15 && (
-            <section className="r-scene t-gold">
+            <section className="r-scene t-gold" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">BOX OFFICE WALLET</div>
                 <h2 className="r-display" style={{ marginTop: 20 }}>INDIVIDUAL <span style={{ color: '#ffe082' }}>SPEND</span></h2>
@@ -608,7 +608,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 16 && (
-            <section className="r-scene t-crimson">
+            <section className="r-scene t-crimson" key={`${current}-${replayNonce}`}>
               <div>
                 <div className="r-eyebrow">THE FINAL BENCHMARK</div>
                 <h2 className="r-display" style={{ fontSize: 72, marginTop: 20 }}>
@@ -634,7 +634,7 @@ export default function ReelStudio({ stats, yearLabel }) {
           )}
 
           {current === 17 && (
-            <section className="r-scene t-paper">
+            <section className="r-scene t-paper" key={`${current}-${replayNonce}`}>
               <div className="r-receipt">
                 <div style={{ borderBottom: '2px dashed #8b8578', paddingBottom: 14, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                   <div>

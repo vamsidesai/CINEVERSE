@@ -1,26 +1,35 @@
 import { useState } from 'react';
 import { Clock, Film, IndianRupee, MapPin, Sparkles, Flame, Moon, Users } from 'lucide-react';
 import { formatINR, formatDateShort, formatMinutes } from '../utils/analytics';
+import AnimatedNumber from './AnimatedNumber';
+
+const RING_COLORS = ['#e2b04a', '#4fb38c', '#7f8699', '#c47b5c'];
 
 export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvgMins, onOpenAdd, onSelectTheater }) {
   const [pulseMode, setPulseMode] = useState('visits'); // 'visits' | 'spend'
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState(null);
+  const [hoveredPlatform, setHoveredPlatform] = useState(null);
 
   const maxSpend = Math.max(...stats.monthly.map(m => m.individualSpend), 0);
   const peakLabel = stats.peakMonths.length
     ? `${stats.peakMonths.map(m => m.full).join(', ')} (${stats.maxMonthlyVisits})`
     : 'None';
 
+  const selectedMonthVisits = selectedMonthIdx !== null
+    ? stats.visits.filter((v) => Number(v.show_date?.slice(5, 7)) === selectedMonthIdx + 1)
+    : [];
+
   return (
     <div>
       {/* Primary KPI Cards */}
       <div className="kpi-grid">
-        <div className="card gold-border">
+        <div className="card">
           <div className="card-kicker">
             <span>Individual Ticket Spend</span>
-            <IndianRupee size={15} color="#f5c451" />
+            <IndianRupee size={14} color="#8f939e" />
           </div>
-          <div className="card-value" style={{ color: '#ffe082' }}>
-            {formatINR(stats.spending.totalIndividualTicketSpend)}
+          <div className="card-value" style={{ color: 'var(--accent)' }}>
+            <AnimatedNumber value={stats.spending.totalIndividualTicketSpend} format={formatINR} />
           </div>
           <div className="card-sub">
             Avg {formatINR(stats.spending.avgIndividualPrice)} / visit &middot; Booking vol {formatINR(stats.spending.totalBookingVolume)}
@@ -30,10 +39,10 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
         <div className="card">
           <div className="card-kicker">
             <span>Total Out-of-Pocket</span>
-            <Sparkles size={15} color="#00e5c4" />
+            <Sparkles size={14} color="#8f939e" />
           </div>
-          <div className="card-value" style={{ color: '#00e5c4' }}>
-            {formatINR(stats.spending.totalAllOutOfPocket)}
+          <div className="card-value">
+            <AnimatedNumber value={stats.spending.totalAllOutOfPocket} format={formatINR} />
           </div>
           <div className="card-sub">
             Tickets {formatINR(stats.spending.totalIndividualTicketSpend)} &middot; F&amp;B {formatINR(stats.spending.totalFbSpend)} &middot; Travel {formatINR(stats.spending.totalTravelSpend)}
@@ -43,10 +52,10 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
         <div className="card">
           <div className="card-kicker">
             <span>Visits &amp; Unique Films</span>
-            <Film size={15} color="#ff4d6d" />
+            <Film size={14} color="#8f939e" />
           </div>
           <div className="card-value">
-            {stats.totalVisits} <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>visits / {stats.uniqueMoviesCount} unique</span>
+            <AnimatedNumber value={stats.totalVisits} /> <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 500 }}>/ <AnimatedNumber value={stats.uniqueMoviesCount} /> unique</span>
           </div>
           <div className="card-sub">
             H1: {stats.h1Visits} &middot; H2: {stats.h2Visits} &middot; Repeats: {stats.repeatWatchTitlesCount} titles ({stats.extraRepeatVisitsCount} extra)
@@ -56,16 +65,16 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
         <div className="card">
           <div className="card-kicker">
             <span>Places &amp; Time in Theaters</span>
-            <Clock size={15} color="#a77bff" />
+            <Clock size={14} color="#8f939e" />
           </div>
           <div className="card-value">
-            {stats.theatersRanked.length} <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>venues</span>
+            <AnimatedNumber value={stats.theatersRanked.length} /> <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 500 }}>venues</span>
           </div>
           <div className="card-sub">
             {stats.timeSpent.loggedRuntimeCount > 0
-              ? `Logged: ${formatMinutes(stats.timeSpent.loggedRuntimeMins)} (${stats.timeSpent.loggedRuntimeCount}/${stats.totalVisits} films)`
-              : `No per-film runtimes logged yet`}
-            {' '}&middot; Est. total: <strong style={{ color: '#fff' }}>{formatMinutes(stats.timeSpent.estimatedTotalMins)}</strong>
+              ? `Logged: ${formatMinutes(stats.timeSpent.loggedRuntimeMins)} (${stats.timeSpent.loggedRuntimeCount}/${stats.totalVisits})`
+              : `No per-film runtimes logged`}
+            {' '}&middot; Est. <strong style={{ color: 'var(--text)' }}><AnimatedNumber value={stats.timeSpent.estimatedTotalMins} format={formatMinutes} /></strong>
           </div>
         </div>
       </div>
@@ -106,23 +115,51 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
               const maxVal = pulseMode === 'visits' ? stats.maxMonthlyVisits : maxSpend;
               const pct = maxVal > 0 ? Math.max(val > 0 ? 8 : 2, (val / maxVal) * 100) : 2;
               const isPeak = val > 0 && val === maxVal;
+              const isSel = selectedMonthIdx === m.monthIndex;
               return (
-                <div className="month-col" key={m.short}>
-                  <div className="month-val" style={{ color: val === 0 ? '#65697b' : isPeak ? '#00e5c4' : '#ffe082' }}>
+                <button
+                  type="button"
+                  className="month-col"
+                  key={m.short}
+                  onClick={() => setSelectedMonthIdx(isSel ? null : m.monthIndex)}
+                  style={{ background: isSel ? 'rgba(245,196,81,0.1)' : 'transparent', border: isSel ? '1px solid rgba(245,196,81,0.38)' : '1px solid transparent', borderRadius: 10, padding: '4px 2px', cursor: 'pointer' }}
+                  title={`Click to inspect ${m.full}`}
+                >
+                  <div className="month-val" style={{ color: val === 0 ? 'var(--subtle)' : isPeak ? 'var(--accent)' : 'var(--muted)' }}>
                     {pulseMode === 'visits' ? m.visits : val > 0 ? `₹${Math.round(val)}` : '0'}
                   </div>
                   <div className="month-bar-track">
                     <div
                       className={`month-bar ${val === 0 ? 'empty' : ''} ${isPeak ? 'peak' : ''}`}
                       style={{ height: `${pct}%` }}
-                      title={`${m.full}: ${m.visits} visits, ${formatINR(m.individualSpend)} individual spend`}
                     />
                   </div>
-                  <div className="month-lbl" style={{ color: isPeak ? '#00e5c4' : undefined }}>{m.short}</div>
-                </div>
+                  <div className="month-lbl" style={{ color: isSel || isPeak ? 'var(--accent)' : undefined }}>{m.short}</div>
+                </button>
               );
             })}
           </div>
+          {selectedMonthIdx !== null && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <strong style={{ fontSize: 13, color: '#ffe082' }}>
+                  {stats.monthly[selectedMonthIdx].full} ({selectedMonthVisits.length} visits &middot; {formatINR(stats.monthly[selectedMonthIdx].individualSpend)})
+                </strong>
+                <button type="button" className="btn" style={{ padding: '3px 8px', fontSize: 11 }} onClick={() => setSelectedMonthIdx(null)}>Clear</button>
+              </div>
+              {selectedMonthVisits.length === 0 ? (
+                <div className="card-sub">No theater visits in {stats.monthly[selectedMonthIdx].full}.</div>
+              ) : (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {selectedMonthVisits.map((v) => (
+                    <span className="badge" key={v.id}>
+                      {formatDateShort(v.show_date).slice(0, 6)} &middot; {v.movie_title} ({formatINR(Number(v.total_ticket_amount || 0) / Math.max(1, Number(v.ticket_count || 1)))})
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Time Spent + Cost Extremes */}
@@ -193,23 +230,74 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
             <h2 className="section-title">Costing by Booking Platform</h2>
             <span className="badge">{stats.spending.totalTicketsBooked} total tickets booked</span>
           </div>
-          {stats.platforms.map((p, idx) => {
-            const pct = stats.totalVisits ? (p.visits / stats.totalVisits) * 100 : 0;
-            const fillClass = idx === 1 ? 'teal' : idx >= 2 ? 'violet' : '';
-            return (
-              <div className="progress-row" key={p.name}>
-                <div className="progress-meta">
-                  <strong>{p.name}</strong>
-                  <span>
-                    {p.visits} visits ({pct.toFixed(1)}%) &middot; <strong style={{ color: '#ffe082' }}>{formatINR(p.individualSpend)}</strong>
-                  </span>
-                </div>
-                <div className="track">
-                  <div className={`fill ${fillClass}`} style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-            );
-          })}
+          <div style={{ display: 'flex', gap: 22, alignItems: 'center', flexWrap: 'wrap' }}>
+            {/* Interactive SVG Donut Chart */}
+            <svg width="136" height="136" viewBox="0 0 136 136" style={{ flexShrink: 0 }}>
+              {(() => {
+                const r = 52;
+                const circ = 2 * Math.PI * r;
+                let offset = 0;
+                return stats.platforms.map((p, idx) => {
+                  const share = stats.totalVisits ? p.visits / stats.totalVisits : 0;
+                  const len = share * circ;
+                  const dashOffset = -offset;
+                  offset += len;
+                  const active = hoveredPlatform === p.name;
+                  return (
+                    <circle
+                      key={p.name}
+                      cx="68"
+                      cy="68"
+                      r={r}
+                      fill="none"
+                      stroke={RING_COLORS[idx % RING_COLORS.length]}
+                      strokeWidth={active ? 20 : 15}
+                      strokeDasharray={`${len} ${circ}`}
+                      strokeDashoffset={dashOffset}
+                      transform="rotate(-90 68 68)"
+                      style={{ cursor: 'pointer', transition: 'stroke-width 0.18s ease, stroke-dasharray 0.55s ease' }}
+                      onMouseEnter={() => setHoveredPlatform(p.name)}
+                      onMouseLeave={() => setHoveredPlatform(null)}
+                    />
+                  );
+                });
+              })()}
+              <text x="68" y="64" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="800">
+                {hoveredPlatform
+                  ? stats.platforms.find((p) => p.name === hoveredPlatform)?.visits
+                  : stats.totalVisits}
+              </text>
+              <text x="68" y="82" textAnchor="middle" fill="#9da1b4" fontSize="10" fontWeight="700">
+                {hoveredPlatform ? hoveredPlatform.slice(0, 12) : 'VISITS'}
+              </text>
+            </svg>
+
+            <div style={{ flex: 1, minWidth: 210 }}>
+              {stats.platforms.map((p, idx) => {
+                const pct = stats.totalVisits ? (p.visits / stats.totalVisits) * 100 : 0;
+                const fillClass = idx === 1 ? 'teal' : idx >= 2 ? 'violet' : '';
+                return (
+                  <div
+                    className="progress-row"
+                    key={p.name}
+                    onMouseEnter={() => setHoveredPlatform(p.name)}
+                    onMouseLeave={() => setHoveredPlatform(null)}
+                    style={{ opacity: hoveredPlatform && hoveredPlatform !== p.name ? 0.55 : 1, transition: 'opacity 0.18s ease', cursor: 'pointer' }}
+                  >
+                    <div className="progress-meta">
+                      <strong>{p.name}</strong>
+                      <span>
+                        {p.visits} ({pct.toFixed(1)}%) &middot; <strong style={{ color: '#ffe082' }}>{formatINR(p.individualSpend)}</strong>
+                      </span>
+                    </div>
+                    <div className="track">
+                      <div className={`fill ${fillClass}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="card">
