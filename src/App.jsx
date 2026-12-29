@@ -16,6 +16,7 @@ import MetricsView from './components/MetricsView';
 import WrappedActivityView from './components/WrappedActivityView';
 import VisitModal from './components/VisitModal';
 import ProfileModal from './components/ProfileModal';
+import cineverseLogo from '../cineverse-seat-c.svg';
 
 const SIDEBAR_STORAGE_KEY = 'cinema-ledger-sidebar-collapsed-v1';
 const AUTH_TOKEN_KEY = 'cineverse-auth-token-v1';
@@ -383,10 +384,10 @@ export default function App() {
       <aside className="sidebar" aria-label="Main navigation sidebar">
         <div className="sidebar-top">
           <div className="sidebar-brand">
-            <div className="brand-mark"><Film size={18} /></div>
+            <img src={cineverseLogo} alt="CINEVERSE logo" className="brand-logo-img" />
             {!sidebarCollapsed && (
               <div className="sidebar-brand-text">
-                <h1>CinemaBoxd</h1>
+                <h1>CINEVERSE</h1>
                 <p>Theater Tracker</p>
               </div>
             )}

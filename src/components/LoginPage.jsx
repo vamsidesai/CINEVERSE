@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import cineverseLogo from '../../cineverse-seat-c.svg';
 import '../styles/login.css';
 
 const STARS = [
@@ -242,7 +243,10 @@ export default function LoginPage({ onSuccess }) {
       </svg>
 
       <main className="cine-login-main">
-        <b className="cine-login-brand">CINEVERSE</b>
+        <div className="cine-login-brand-wrap">
+          <img src={cineverseLogo} alt="CINEVERSE logo" className="cine-login-logo" />
+          <b className="cine-login-brand">CINEVERSE</b>
+        </div>
 
         {info && <div className="cine-login-alert info">{info}</div>}
         {error && <div className="cine-login-alert error">{error}</div>}
