@@ -16,6 +16,7 @@ export default function MetricsView({
   onImport,
   onReset,
   onSelectTheater,
+  isOwner,
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -40,6 +41,7 @@ export default function MetricsView({
           onDelete={onDeleteVisit}
           onImport={onImport}
           onReset={onReset}
+          isOwner={isOwner}
         />
       </div>
     </div>

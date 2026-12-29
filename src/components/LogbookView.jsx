@@ -12,6 +12,7 @@ export default function LogbookView({
   onDelete,
   onImport,
   onReset,
+  isOwner,
 }) {
   const [search, setSearch] = useState(initialTheaterFilter || '');
   const [platformFilter, setPlatformFilter] = useState('ALL');
@@ -102,7 +103,7 @@ export default function LogbookView({
           <button type="button" className="btn" onClick={exportCsv}><Download size={14} /> CSV</button>
           <button type="button" className="btn" onClick={exportJson}><Download size={14} /> JSON</button>
           <button type="button" className="btn" onClick={() => fileRef.current?.click()}><Upload size={14} /> Import</button>
-          <button type="button" className="btn danger" onClick={onReset} title="Restore original 41 verified 2026 visits"><RotateCcw size={14} /> Reset 2026</button>
+          <button type="button" className="btn danger" onClick={onReset} title={isOwner ? 'Restore original 41 verified 2026 visits' : 'Clear all personal visits'}><RotateCcw size={14} /> {isOwner ? 'Reset 2026' : 'Clear All'}</button>
           <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleImportFile} />
         </div>
       </div>

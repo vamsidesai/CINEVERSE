@@ -29,7 +29,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-cinemaboxd}:${POSTGRES_PASSWORD:-cinemaboxd}@db:5432/${POSTGRES_DB:-cinemaboxd}
     ports:
-      - "4000:4000"
+      - "8010:8010"
 
 volumes:
   cinemaboxd_pgdata:
