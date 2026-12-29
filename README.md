@@ -72,10 +72,7 @@ A Spotify Wrapped-inspired cinematic experience.
 ## 🚀 Run Locally
 
 ```bash
-cd "Personal project/theater-tracker"
-```
-
-```bash
+copy .env.example .env
 npm install
 pip install -r backend/requirements.txt
 ```

@@ -1,18 +1,13 @@
 # Dependencies
 node_modules/
-**/node_modules/
-Personal project/theater-tracker/node_modules/
 
 # Build outputs & caches
 dist/
-**/dist/
 build/
 .vite/
-**/.vite/
 
 # Python
 __pycache__/
-**/__pycache__/
 *.py[cod]
 *.pyo
 .venv/
@@ -24,15 +19,11 @@ venv/
 *.db-shm
 *.db-wal
 backend/data/
-**/backend/data/
 
 # Environment & Podman local overrides (NEVER push .env)
 .env
 .env.*
-**/.env
-**/.env.*
 !.env.example
-!Personal project/theater-tracker/.env.example
 compose.override.yaml
 docker-compose.override.yml
 
