@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Film, Loader2, Search, X } from 'lucide-react';
 import { formatINR, parseHour24 } from '../utils/analytics';
+import { getPosterForVisit } from '../data/posters';
 
 const EMPTY_FORM = {
   movie_title: '',
@@ -39,6 +40,58 @@ export default function VisitModal({ visit, theaters, onClose, onSave }) {
         }
       : { ...EMPTY_FORM }
   );
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [showCustomPoster, setShowCustomPoster] = useState(() => Boolean(visit?.custom_poster));
+  const debounceRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
+  function handleTitleChange(val) {
+    setForm((prev) => ({ ...prev, movie_title: val }));
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const trimmed = val.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      setShowDropdown(false);
+      return;
+    }
+    setShowDropdown(true);
+    debounceRef.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/posters/search?q=${encodeURIComponent(trimmed)}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSearchResults(data.results || []);
+        }
+      } catch {
+        setSearchResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 320);
+  }
+
+  function handlePickSuggestion(item) {
+    const currentYear = new Date().getFullYear();
+    const isReRelease = item.release_year && item.release_year < currentYear - 1;
+    setForm((prev) => ({
+      ...prev,
+      movie_title: item.title || prev.movie_title,
+      custom_poster: item.poster_url || prev.custom_poster,
+      runtime_mins: item.runtime_mins || prev.runtime_mins,
+      re_release_year: isReRelease && !prev.re_release_year ? item.release_year : prev.re_release_year,
+    }));
+    setShowDropdown(false);
+  }
+
+  const previewPoster = form.custom_poster.trim() || getPosterForVisit({ movie_title: form.movie_title });
 
   const tickets = Math.max(1, Number(form.ticket_count || 1));
   const totalPaid = Math.max(0, Number(form.total_ticket_amount || 0));
@@ -90,11 +143,64 @@ export default function VisitModal({ visit, theaters, onClose, onSave }) {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="form-grid">
-            <div className="field full">
-              <label>Movie Title *</label>
-              <input className="input-ctrl" required value={form.movie_title} onChange={(e) => setForm({ ...form, movie_title: e.target.value })} placeholder="e.g., Interstellar (2014) or Dune: Part Three" />
+          <div className="movie-autofill-bar">
+            <div className="movie-preview-thumb">
+              {previewPoster ? (
+                <img src={previewPoster} alt="Poster preview" referrerPolicy="no-referrer" />
+              ) : (
+                <Film size={20} color="var(--subtle)" />
+              )}
             </div>
+
+            <div className="field" style={{ flex: 1, position: 'relative' }}>
+              <label>Search Film Title (Auto-fills Poster &amp; Runtime) *</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  className="input-ctrl"
+                  style={{ width: '100%', paddingLeft: 32 }}
+                  required
+                  value={form.movie_title}
+                  onChange={(e) => handleTitleChange(e.target.value)}
+                  onFocus={() => { if (searchResults.length > 0) setShowDropdown(true); }}
+                  placeholder="Type movie name (e.g., Interstellar, Dune, Jailer)..."
+                />
+                <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)', pointerEvents: 'none', display: 'grid' }}>
+                  {searching ? <Loader2 size={14} className="spin" /> : <Search size={14} />}
+                </span>
+              </div>
+
+              {showDropdown && (searching || searchResults.length > 0) && (
+                <div className="movie-autocomplete-menu">
+                  {searching && searchResults.length === 0 ? (
+                    <div className="movie-ac-empty">Searching film catalog...</div>
+                  ) : (
+                    searchResults.map((item, idx) => (
+                      <button
+                        key={`${item.title}-${idx}`}
+                        type="button"
+                        className="movie-ac-item"
+                        onClick={() => handlePickSuggestion(item)}
+                      >
+                        <div className="movie-ac-thumb">
+                          {item.poster_url ? <img src={item.poster_url} alt="" referrerPolicy="no-referrer" /> : <Film size={14} />}
+                        </div>
+                        <div className="movie-ac-meta">
+                          <strong>{item.title}</strong>
+                          <span>
+                            {item.release_year || 'Film'}
+                            {item.runtime_mins ? ` · ${item.runtime_mins}m` : ''}
+                            {` · ${item.source}`}
+                          </span>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="form-grid">
 
             <div className="field">
               <label>Show Date *</label>
@@ -192,8 +298,23 @@ export default function VisitModal({ visit, theaters, onClose, onSave }) {
             </div>
 
             <div className="field">
-              <label>Custom Poster URL (optional)</label>
-              <input className="input-ctrl" value={form.custom_poster} onChange={(e) => setForm({ ...form, custom_poster: e.target.value })} placeholder="https://..." />
+              <label>
+                Poster Source{' '}
+                <button
+                  type="button"
+                  onClick={() => setShowCustomPoster((s) => !s)}
+                  style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: 11, padding: 0, textDecoration: 'underline' }}
+                >
+                  {showCustomPoster ? 'Hide URL' : 'Edit Custom URL'}
+                </button>
+              </label>
+              {showCustomPoster ? (
+                <input className="input-ctrl" value={form.custom_poster} onChange={(e) => setForm({ ...form, custom_poster: e.target.value })} placeholder="https://..." />
+              ) : (
+                <div className="input-ctrl" style={{ color: 'var(--muted)', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {form.custom_poster ? 'Poster auto-linked from search' : (previewPoster ? 'Matched from CINEVERSE library' : 'Auto-fills when you pick a film above')}
+                </div>
+              )}
             </div>
 
             <div className="field full">

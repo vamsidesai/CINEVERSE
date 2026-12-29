@@ -72,3 +72,39 @@ class PreferencesPayload(BaseModel):
     default_city: str = "Bengaluru"
     default_platform: str = "BookMyShow"
     assumed_avg_mins: int = Field(default=145, ge=60, le=300)
+
+
+class GmailConnectPayload(BaseModel):
+    frontend_origin: str = ""
+    login_hint: str = ""
+
+
+class GmailScanPayload(BaseModel):
+    connection_ids: list[str] = Field(default_factory=list)
+    date_from: str = "2026-01-01"
+    date_to: str = "2026-12-31"
+
+
+class SyncConfirmPayload(BaseModel):
+    visits: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ForwardingTogglePayload(BaseModel):
+    is_active: bool
+
+
+class BookingImportUpdatePayload(BaseModel):
+    movie_title: str | None = None
+    theater_name: str | None = None
+    theater_location: str | None = None
+    show_date: str | None = None
+    show_time: str | None = None
+    ticket_count: int | None = Field(default=None, ge=1, le=50)
+    seat_numbers: str | None = None
+    booking_id: str | None = None
+    platform: str | None = None
+    screen_format: str | None = None
+    ticket_amount: float | None = Field(default=None, ge=0.0)
+    convenience_fee: float | None = Field(default=None, ge=0.0)
+    tax_amount: float | None = Field(default=None, ge=0.0)
+    total_amount_paid: float | None = Field(default=None, ge=0.0)

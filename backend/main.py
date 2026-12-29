@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from config import USE_POSTGRES
 from database import init_db
 from models import get_conn
-from routers import auth, posters, settings, visits
+from routers import auth, forwarding, imports, inbound, posters, settings, sync, visits
 
 init_db()
 
@@ -28,6 +28,10 @@ app.include_router(auth.router)
 app.include_router(visits.router)
 app.include_router(settings.router)
 app.include_router(posters.router)
+app.include_router(sync.router)
+app.include_router(forwarding.router)
+app.include_router(inbound.router)
+app.include_router(imports.router)
 
 
 @app.get("/api/health", tags=["System"])

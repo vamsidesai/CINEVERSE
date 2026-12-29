@@ -95,6 +95,25 @@ Start frontend in another terminal:
 npm run dev
 ```
 
+Start background email worker (processes forwarded booking emails):
+
+```bash
+npm run worker
+```
+
+Run automated forwarding & queue tests:
+
+```bash
+python -m pytest backend/tests/test_forwarding_pipeline.py -v
+```
+
+## 📬 Email Forwarding (`ticketscineverse@gmail.com`)
+
+- Every user gets a private subaddressed forwarding address (`ticketscineverse+<token>@gmail.com`) managed on the **Booking Imports** page (copy, pause/enable, or regenerate).
+- Inbound webhooks (`POST /api/inbound/email`) verify HMAC/provider signatures, check trusted envelope/recipient headers (`Delivered-To`, `X-Original-To`, `To`) without trusting email bodies, validate attachment types/magic bytes/size, enforce rate limits & queue caps, and enqueue jobs into PostgreSQL.
+- The separate worker ([worker.py](file:///c:/Users/Asm50079/Documents/GitHub/CINEVERSE/backend/worker.py)) claims jobs atomically (`FOR UPDATE SKIP LOCKED`), runs platform parsers (`BookMyShow`, `District`, `PVR`, `INOX`, generic fallback), strips Food & Beverage items, purges raw email bodies and attachment blobs once extraction succeeds, and writes extracted candidates to `booking_imports` for user confirmation.
+- For `ticketscineverse@gmail.com`, install [gmail_apps_script.js](file:///c:/Users/Asm50079/Documents/GitHub/CINEVERSE/backend/bridges/gmail_apps_script.js) on a 5-minute time-driven trigger (subject to standard Google Apps Script quotas) or point a custom domain webhook provider (`INBOUND_PROVIDER`) at `/api/inbound/email`.
+
 ## 🎮 Reel Controls
 
 | Shortcut | Action |

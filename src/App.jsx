@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clapperboard,
   Film,
+  Inbox,
   LogOut,
   User,
 } from 'lucide-react';
@@ -16,6 +17,8 @@ import MetricsView from './components/MetricsView';
 import WrappedActivityView from './components/WrappedActivityView';
 import VisitModal from './components/VisitModal';
 import ProfileModal from './components/ProfileModal';
+import SyncTicketsModal from './components/SyncTicketsModal';
+import BookingImportsView from './components/BookingImportsView';
 import cineverseLogo from '../cineverse-seat-c.svg';
 
 const SIDEBAR_STORAGE_KEY = 'cinema-ledger-sidebar-collapsed-v1';
@@ -32,6 +35,8 @@ export default function App() {
   const [assumedAvgMins, setAssumedAvgMins] = useState(145);
   const [preferences, setPreferences] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [pendingImportsCount, setPendingImportsCount] = useState(0);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
@@ -119,10 +124,11 @@ export default function App() {
 
     async function hydrateUserRecords() {
       try {
-        const [vRes, sRes, pRes] = await Promise.all([
+        const [vRes, sRes, pRes, iRes] = await Promise.all([
           fetch('/api/visits', { headers: authHeaders() }),
           fetch('/api/settings', { headers: authHeaders() }),
           fetch('/api/preferences', { headers: authHeaders() }),
+          fetch('/api/imports', { headers: authHeaders() }),
         ]);
         if (vRes.status === 401 || sRes.status === 401 || pRes.status === 401) {
           if (active) clearSession();
@@ -145,6 +151,12 @@ export default function App() {
           const pJson = await pRes.json();
           if (active && pJson?.preferences) {
             setPreferences(pJson.preferences);
+          }
+        }
+        if (iRes.ok) {
+          const iJson = await iRes.json();
+          if (active) {
+            setPendingImportsCount((iJson.pending_count || 0) + (iJson.failed_count || 0));
           }
         }
       } catch {
@@ -365,6 +377,12 @@ export default function App() {
       sub: `${stats.totalVisits} activity · 9:16 Studio`,
       icon: Clapperboard,
     },
+    {
+      id: 'imports',
+      label: 'Booking Imports',
+      sub: pendingImportsCount > 0 ? `${pendingImportsCount} awaiting review` : 'Email Forwarding · Inbox',
+      icon: Inbox,
+    },
   ];
 
   if (authChecking) {
@@ -522,6 +540,7 @@ export default function App() {
                   visits={yearVisits}
                   stats={stats}
                   onOpenAdd={() => setModalVisit('new')}
+                  onOpenSync={() => setSyncOpen(true)}
                   onEditVisit={(v) => setModalVisit(v)}
                   onQuickSave={handleSaveVisit}
                 />
@@ -550,6 +569,16 @@ export default function App() {
                 <WrappedActivityView
                   stats={stats}
                   yearLabel={yearFilter === 'ALL' ? 'ALL-TIME' : yearFilter}
+                />
+              )}
+
+              {activeTab === 'imports' && (
+                <BookingImportsView
+                  authHeaders={authHeaders}
+                  onConfirmedVisits={(updatedVisits) => setVisits(updatedVisits)}
+                  onOpenSync={() => setSyncOpen(true)}
+                  onPendingCountChange={setPendingImportsCount}
+                  pushToast={pushToast}
                 />
               )}
             </div>
@@ -587,6 +616,20 @@ export default function App() {
             handleLogout();
           }}
           onClose={() => setProfileOpen(false)}
+        />
+      )}
+
+      {syncOpen && (
+        <SyncTicketsModal
+          authHeaders={authHeaders}
+          pushToast={pushToast}
+          isOwner={Boolean(currentUser?.is_owner)}
+          defaultEmail={currentUser?.email || ''}
+          onImported={(updatedVisits, msg) => {
+            if (Array.isArray(updatedVisits)) setVisits(updatedVisits);
+            pushToast(msg || 'Tickets synced');
+          }}
+          onClose={() => setSyncOpen(false)}
         />
       )}
     </div>

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8010 --reload",
+    "worker": "python backend/worker.py",
     "build": "vite build",
     "preview": "vite preview"
   },

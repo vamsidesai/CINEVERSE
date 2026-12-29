@@ -4,6 +4,7 @@ import json
 import uuid
 
 from config import OWNER_EMAIL, OWNER_PASSWORD, OWNER_USERNAME, SEED_PATH, USE_POSTGRES
+from migrations.runner import run_migrations
 from models import get_conn, seed_defaults_for_user, upsert_visit
 from security import hash_password
 
@@ -65,6 +66,26 @@ def init_db() -> None:
                   mime_type TEXT NOT NULL DEFAULT 'image/jpeg',
                   image_blob BYTEA NOT NULL,
                   updated_at TIMESTAMPTZ DEFAULT NOW()
+                );
+
+                CREATE TABLE IF NOT EXISTS gmail_connections (
+                  id UUID PRIMARY KEY,
+                  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                  gmail_email VARCHAR(255) NOT NULL,
+                  encrypted_refresh_token TEXT NOT NULL,
+                  scopes TEXT NOT NULL DEFAULT '',
+                  last_synced_at TIMESTAMPTZ,
+                  created_at TIMESTAMPTZ DEFAULT NOW(),
+                  updated_at TIMESTAMPTZ DEFAULT NOW(),
+                  UNIQUE (user_id, gmail_email)
+                );
+
+                CREATE TABLE IF NOT EXISTS oauth_states (
+                  state TEXT PRIMARY KEY,
+                  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                  frontend_origin TEXT DEFAULT '',
+                  expires_at TIMESTAMPTZ NOT NULL,
+                  created_at TIMESTAMPTZ DEFAULT NOW()
                 );
                 """
             )
@@ -169,6 +190,7 @@ def init_db() -> None:
                     conn.execute("ALTER TABLE settings ADD PRIMARY KEY (user_id, key);")
 
             seed_defaults_for_user(conn, owner_id, 145)
+            run_migrations(conn)
         else:
             conn.executescript(
                 """
@@ -261,6 +283,26 @@ def init_db() -> None:
                   value TEXT NOT NULL,
                   PRIMARY KEY (user_id, key)
                 );
+
+                CREATE TABLE IF NOT EXISTS gmail_connections (
+                  id TEXT PRIMARY KEY,
+                  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                  gmail_email TEXT NOT NULL,
+                  encrypted_refresh_token TEXT NOT NULL,
+                  scopes TEXT NOT NULL DEFAULT '',
+                  last_synced_at TEXT,
+                  created_at TEXT DEFAULT (datetime('now')),
+                  updated_at TEXT DEFAULT (datetime('now')),
+                  UNIQUE (user_id, gmail_email)
+                );
+
+                CREATE TABLE IF NOT EXISTS oauth_states (
+                  state TEXT PRIMARY KEY,
+                  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                  frontend_origin TEXT DEFAULT '',
+                  expires_at TEXT NOT NULL,
+                  created_at TEXT DEFAULT (datetime('now'))
+                );
                 """
             )
             owner_row = conn.execute("SELECT id FROM users WHERE is_owner = 1 LIMIT 1").fetchone()
@@ -278,3 +320,4 @@ def init_db() -> None:
                 for item in json.loads(SEED_PATH.read_text(encoding="utf-8")):
                     upsert_visit(conn, item, owner_id)
             seed_defaults_for_user(conn, owner_id, 145)
+            run_migrations(conn)

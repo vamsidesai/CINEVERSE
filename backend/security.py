@@ -1,14 +1,29 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import secrets
 from typing import Any
 
+from cryptography.fernet import Fernet
 from fastapi import Header, HTTPException
 
-from config import USE_POSTGRES
+from config import TOKEN_ENCRYPTION_KEY, USE_POSTGRES
 from models import get_conn, ph, row_to_user
+
+
+def _fernet() -> Fernet:
+    digest = hashlib.sha256(TOKEN_ENCRYPTION_KEY.encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_secret(plaintext: str) -> str:
+    return _fernet().encrypt(plaintext.encode("utf-8")).decode("utf-8")
+
+
+def decrypt_secret(ciphertext: str) -> str:
+    return _fernet().decrypt(ciphertext.encode("utf-8")).decode("utf-8")
 
 
 def hash_password(password: str) -> str:

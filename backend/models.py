@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import queue
 import sqlite3
+import threading
 import time
 from contextlib import contextmanager
 from typing import Any
@@ -9,7 +11,51 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
-from config import DATABASE_URL, SQLITE_DB_PATH, USE_POSTGRES
+from config import DATABASE_URL, DB_POOL_SIZE, SQLITE_DB_PATH, USE_POSTGRES
+
+_PG_POOL: queue.LifoQueue[psycopg.Connection[Any]] | None = None
+_PG_POOL_LOCK = threading.Lock()
+
+
+def _get_pg_pool() -> queue.LifoQueue[psycopg.Connection[Any]]:
+    global _PG_POOL
+    if _PG_POOL is None:
+        with _PG_POOL_LOCK:
+            if _PG_POOL is None:
+                _PG_POOL = queue.LifoQueue(maxsize=max(2, DB_POOL_SIZE))
+    return _PG_POOL
+
+
+def _acquire_pg_conn() -> psycopg.Connection[Any]:
+    pool = _get_pg_pool()
+    while True:
+        try:
+            conn = pool.get_nowait()
+        except queue.Empty:
+            return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        if getattr(conn, "closed", True) or getattr(conn, "broken", False):
+            try:
+                conn.close()
+            except Exception:
+                pass
+            continue
+        return conn
+
+
+def _release_pg_conn(conn: psycopg.Connection[Any], discard: bool = False) -> None:
+    if discard or getattr(conn, "closed", True) or getattr(conn, "broken", False):
+        try:
+            conn.close()
+        except Exception:
+            pass
+        return
+    try:
+        _get_pg_pool().put_nowait(conn)
+    except queue.Full:
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 
 def ph() -> str:
@@ -20,17 +66,22 @@ def ph() -> str:
 @contextmanager
 def get_conn():
     if USE_POSTGRES:
-        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        conn = _acquire_pg_conn()
+        discard = False
         try:
             yield conn
             conn.commit()
         except Exception:
-            conn.rollback()
+            discard = True
+            try:
+                conn.rollback()
+            except Exception:
+                pass
             raise
         finally:
-            conn.close()
+            _release_pg_conn(conn, discard=discard)
     else:
-        conn = sqlite3.connect(SQLITE_DB_PATH)
+        conn = sqlite3.connect(SQLITE_DB_PATH, timeout=30.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         try:

@@ -31,6 +31,22 @@ services:
     ports:
       - "8010:8010"
 
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cinemaboxd-worker
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cinemaboxd}:${POSTGRES_PASSWORD:-cinemaboxd}@db:5432/${POSTGRES_DB:-cinemaboxd}
+      FORWARDING_BASE_EMAIL: ${FORWARDING_BASE_EMAIL:-ticketscineverse@gmail.com}
+      INBOUND_WEBHOOK_SECRET: ${INBOUND_WEBHOOK_SECRET:-}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-3}
+    command: ["python", "worker.py"]
+
 volumes:
   cinemaboxd_pgdata:
     name: cinemaboxd_pgdata

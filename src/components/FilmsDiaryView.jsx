@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Clock, Film, Grid, List, MapPin, Plus, Repeat, Star } from 'lucide-react';
+import { Calendar, Clock, Film, Grid, List, MapPin, Plus, QrCode, Repeat, Star } from 'lucide-react';
 import { formatDateShort, formatINR, formatMinutes, parseHour24 } from '../utils/analytics';
 import { getPosterForVisit } from '../data/posters';
 
@@ -15,7 +15,7 @@ function hashPalette(title) {
   return PALETTES[h % PALETTES.length];
 }
 
-export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, onQuickSave }) {
+export default function FilmsDiaryView({ visits, stats, onOpenAdd, onOpenSync, onEditVisit, onQuickSave }) {
   const [viewMode, setViewMode] = useState('grid');
   const [sortBy, setSortBy] = useState('recent');
   const [quickTag, setQuickTag] = useState('ALL');
@@ -150,6 +150,7 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
               <List size={13} /> Diary
             </button>
           </div>
+          <button type="button" className="btn" onClick={onOpenSync}><QrCode size={14} /> Sync Tickets</button>
           <button type="button" className="btn gold" onClick={onOpenAdd}><Plus size={14} /> Log Film</button>
         </div>
       </div>
@@ -209,7 +210,10 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
           <p className="card-sub" style={{ maxWidth: 420, margin: '0 auto 18px' }}>
             Every account has its own private film log, ticket spend, venues, and Theater Wrapped. Add your first movie visit to get started.
           </p>
-          <button type="button" className="btn gold" onClick={onOpenAdd}><Plus size={14} /> Log Your First Film</button>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <button type="button" className="btn gold" onClick={onOpenSync}><QrCode size={14} /> Sync Gmail / Upload QR</button>
+            <button type="button" className="btn" onClick={onOpenAdd}><Plus size={14} /> Log Manually</button>
+          </div>
         </div>
       ) : viewMode === 'grid' ? (
         <div className="lb-grid">
@@ -226,7 +230,7 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
               >
                 <div className="lb-poster-wrap" style={{ background: film.poster ? '#181a20' : hashPalette(film.title) }}>
                   {film.poster ? (
-                    <img src={film.poster} alt={`${film.title} poster`} className="lb-poster-img" loading="lazy" />
+                    <img src={film.poster} alt={`${film.title} poster`} className="lb-poster-img" loading="lazy" referrerPolicy="no-referrer" />
                   ) : (
                     <div className="lb-typographic-poster">
                       <span className="lb-tp-badge">{film.reReleaseYear || latest.show_date.slice(0, 4)}</span>
