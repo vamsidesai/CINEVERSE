@@ -207,9 +207,9 @@ button, input, select, textarea {
 
 .main-content {
   width: 100%;
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 24px;
+  max-width: none;
+  margin: 0;
+  padding: 24px 28px;
   flex: 1;
 }
 
