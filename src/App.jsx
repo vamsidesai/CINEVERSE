@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { INITIAL_VISITS } from './data/initialVisits';
 import { computeAnalytics, formatINR } from './utils/analytics';
+import AmbientStage from './components/AmbientStage';
 import FilmsDiaryView from './components/FilmsDiaryView';
 import MetricsView from './components/MetricsView';
 import WrappedActivityView from './components/WrappedActivityView';
@@ -48,6 +50,15 @@ export default function App() {
   const [yearFilter, setYearFilter] = useState('2026');
   const [modalVisit, setModalVisit] = useState(null);
   const [theaterJumpFilter, setTheaterJumpFilter] = useState('');
+  const [toasts, setToasts] = useState([]);
+
+  function pushToast(message) {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 2800);
+  }
 
   // Load persisted visits & settings from SQLite backend on mount
   useEffect(() => {
@@ -144,18 +155,23 @@ export default function App() {
           setVisits((prev) => prev.map((v) => (v.id === savedVisit.id ? json.visit : v)));
         }
         setDbStatus('connected');
+        pushToast(isEdit ? `Updated "${savedVisit.movie_title}" in PostgreSQL` : `Logged "${savedVisit.movie_title}" to PostgreSQL`);
       }
     } catch {
       setDbStatus('offline');
+      pushToast(`Saved "${savedVisit.movie_title}" locally`);
     }
   }
 
   async function handleDeleteVisit(id) {
-    if (!window.confirm('Delete this theater visit from your SQLite database?')) return;
+    if (!window.confirm('Delete this theater visit from your database?')) return;
     setVisits((prev) => prev.filter((v) => v.id !== id));
     try {
       const res = await fetch(`/api/visits/${id}`, { method: 'DELETE' });
-      if (res.ok) setDbStatus('connected');
+      if (res.ok) {
+        setDbStatus('connected');
+        pushToast('Visit removed from database');
+      }
     } catch {
       setDbStatus('offline');
     }
@@ -226,6 +242,7 @@ export default function App() {
 
   return (
     <div className={`layout-with-sidebar ${sidebarCollapsed ? 'is-collapsed' : ''}`}>
+      <AmbientStage />
       <aside className="sidebar" aria-label="Main navigation sidebar">
         <div className="sidebar-top">
           <div className="sidebar-brand">
@@ -310,8 +327,9 @@ export default function App() {
               {yearFilter === 'ALL' ? 'All-Time' : `${yearFilter} Season`} &middot; {stats.totalVisits} Theater Visits
             </span>
             <span className={`badge ${dbStatus === 'connected' ? 'teal' : 'coral'}`}>
+              <span className={`live-dot ${dbStatus === 'connected' ? '' : 'offline'}`} />
               <Database size={11} />
-              {dbStatus === 'connected' ? `${dbEngine} Synced` : dbStatus === 'connecting' ? 'Connecting API...' : 'Local Fallback'}
+              {dbStatus === 'connected' ? `${dbEngine} · Live` : dbStatus === 'connecting' ? 'Connecting API...' : 'Local Fallback'}
             </span>
           </div>
 
@@ -325,7 +343,8 @@ export default function App() {
           </div>
         </header>
 
-        <main className="main-content">
+        <main className="main-content" style={{ position: 'relative', zIndex: 2 }}>
+          <div key={`${activeTab}-${yearFilter}`} className="page-transition">
           {activeTab === 'films' && (
             <FilmsDiaryView
               visits={yearVisits}
@@ -360,8 +379,20 @@ export default function App() {
               yearLabel={yearFilter === 'ALL' ? 'ALL-TIME' : yearFilter}
             />
           )}
+          </div>
         </main>
       </div>
+
+      {toasts.length > 0 && (
+        <div className="toast-stack" aria-live="polite">
+          {toasts.map((t) => (
+            <div className="toast-item" key={t.id}>
+              <CheckCircle2 size={15} color="#00e5c4" />
+              <span>{t.message}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {modalVisit && (
         <VisitModal

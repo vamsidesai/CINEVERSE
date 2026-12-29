@@ -222,19 +222,37 @@ export default function FilmsDiaryView({ visits, stats, onOpenAdd, onEditVisit, 
       {/* Poster Wall Mode */}
       {viewMode === 'grid' ? (
         <div className="lb-grid">
-          {groupedFilms.map((film) => {
+          {groupedFilms.map((film, idx) => {
             const latest = film.visits[film.visits.length - 1];
             const hasPremium = /IMAX|DOLBY CINEMA|4DX/i.test(film.visits.map((x) => x.screen_format).join(' '));
             return (
               <div
                 key={film.title}
                 className="lb-card"
+                style={{ animationDelay: `${Math.min(idx, 18) * 28}ms` }}
                 onClick={() => setSelectedTitle(film.title)}
+                onMouseMove={(e) => {
+                  const wrap = e.currentTarget.querySelector('.lb-poster-wrap');
+                  if (!wrap) return;
+                  const rect = wrap.getBoundingClientRect();
+                  const px = (e.clientX - rect.left) / rect.width;
+                  const py = (e.clientY - rect.top) / rect.height;
+                  const rx = (0.5 - py) * 10;
+                  const ry = (px - 0.5) * 12;
+                  wrap.style.transform = `translateY(-5px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+                  wrap.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+                  wrap.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+                }}
+                onMouseLeave={(e) => {
+                  const wrap = e.currentTarget.querySelector('.lb-poster-wrap');
+                  if (wrap) wrap.style.transform = '';
+                }}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTitle(film.title); } }}
               >
                 <div className="lb-poster-wrap" style={{ background: film.poster ? '#12131d' : hashPalette(film.title) }}>
+                  <div className="lb-glare" />
                   {film.poster ? (
                     <img src={film.poster} alt={`${film.title} poster`} className="lb-poster-img" loading="lazy" />
                   ) : (

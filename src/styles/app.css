@@ -1095,3 +1095,134 @@ table.ledger tr:hover td {
     grid-template-columns: 68px 1fr;
   }
 }
+
+/* Living motion & tactile micro-interactions */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes cardPop {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes livePulse {
+  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(0, 229, 196, 0.65); }
+  65% { transform: scale(1.12); opacity: 0.9; box-shadow: 0 0 0 7px rgba(0, 229, 196, 0); }
+}
+
+@keyframes toastSlide {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes reelSceneIn {
+  from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.page-transition {
+  animation: pageEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.r-scene {
+  animation: reelSceneIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  display: inline-block;
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+.live-dot.offline {
+  background: var(--coral);
+  animation: none;
+}
+
+.card {
+  position: relative;
+}
+
+.card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.kpi-grid .card {
+  animation: cardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kpi-grid .card:nth-child(1) { animation-delay: 0.03s; }
+.kpi-grid .card:nth-child(2) { animation-delay: 0.08s; }
+.kpi-grid .card:nth-child(3) { animation-delay: 0.13s; }
+.kpi-grid .card:nth-child(4) { animation-delay: 0.18s; }
+
+/* 3D Poster Card Tilt + Specular Glare */
+.lb-card {
+  perspective: 900px;
+  animation: cardPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lb-poster-wrap {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lb-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 240, 195, 0.28), transparent 58%);
+}
+
+.lb-card:hover .lb-glare {
+  opacity: 1;
+}
+
+.month-bar {
+  transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, transform 0.18s ease;
+}
+.month-col:hover .month-bar {
+  filter: brightness(1.18);
+  transform: scaleY(1.03);
+  transform-origin: bottom;
+}
+
+.fill {
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Live Toast Stack */
+.toast-stack {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast-item {
+  background: rgba(15, 17, 26, 0.94);
+  border: 1px solid rgba(0, 229, 196, 0.45);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  animation: toastSlide 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

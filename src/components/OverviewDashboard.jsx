@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { Clock, Film, IndianRupee, MapPin, Sparkles, Flame, Moon, Users } from 'lucide-react';
 import { formatINR, formatDateShort, formatMinutes } from '../utils/analytics';
+import AnimatedNumber from './AnimatedNumber';
+
+const RING_COLORS = ['#ff4d6d', '#00e5c4', '#f5c451', '#a77bff'];
 
 export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvgMins, onOpenAdd, onSelectTheater }) {
   const [pulseMode, setPulseMode] = useState('visits'); // 'visits' | 'spend'
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(null);
+  const [hoveredPlatform, setHoveredPlatform] = useState(null);
 
   const maxSpend = Math.max(...stats.monthly.map(m => m.individualSpend), 0);
   const peakLabel = stats.peakMonths.length
@@ -25,7 +29,7 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
             <IndianRupee size={15} color="#f5c451" />
           </div>
           <div className="card-value" style={{ color: '#ffe082' }}>
-            {formatINR(stats.spending.totalIndividualTicketSpend)}
+            <AnimatedNumber value={stats.spending.totalIndividualTicketSpend} format={formatINR} />
           </div>
           <div className="card-sub">
             Avg {formatINR(stats.spending.avgIndividualPrice)} / visit &middot; Booking vol {formatINR(stats.spending.totalBookingVolume)}
@@ -38,7 +42,7 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
             <Sparkles size={15} color="#00e5c4" />
           </div>
           <div className="card-value" style={{ color: '#00e5c4' }}>
-            {formatINR(stats.spending.totalAllOutOfPocket)}
+            <AnimatedNumber value={stats.spending.totalAllOutOfPocket} format={formatINR} />
           </div>
           <div className="card-sub">
             Tickets {formatINR(stats.spending.totalIndividualTicketSpend)} &middot; F&amp;B {formatINR(stats.spending.totalFbSpend)} &middot; Travel {formatINR(stats.spending.totalTravelSpend)}
@@ -51,7 +55,7 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
             <Film size={15} color="#ff4d6d" />
           </div>
           <div className="card-value">
-            {stats.totalVisits} <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>visits / {stats.uniqueMoviesCount} unique</span>
+            <AnimatedNumber value={stats.totalVisits} /> <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>visits / <AnimatedNumber value={stats.uniqueMoviesCount} /> unique</span>
           </div>
           <div className="card-sub">
             H1: {stats.h1Visits} &middot; H2: {stats.h2Visits} &middot; Repeats: {stats.repeatWatchTitlesCount} titles ({stats.extraRepeatVisitsCount} extra)
@@ -64,13 +68,13 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
             <Clock size={15} color="#a77bff" />
           </div>
           <div className="card-value">
-            {stats.theatersRanked.length} <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>venues</span>
+            <AnimatedNumber value={stats.theatersRanked.length} /> <span style={{ fontSize: 16, color: '#9da1b4', fontWeight: 600 }}>venues</span>
           </div>
           <div className="card-sub">
             {stats.timeSpent.loggedRuntimeCount > 0
               ? `Logged: ${formatMinutes(stats.timeSpent.loggedRuntimeMins)} (${stats.timeSpent.loggedRuntimeCount}/${stats.totalVisits} films)`
               : `No per-film runtimes logged yet`}
-            {' '}&middot; Est. total: <strong style={{ color: '#fff' }}>{formatMinutes(stats.timeSpent.estimatedTotalMins)}</strong>
+            {' '}&middot; Est. total: <strong style={{ color: '#fff' }}><AnimatedNumber value={stats.timeSpent.estimatedTotalMins} format={formatMinutes} /></strong>
           </div>
         </div>
       </div>
@@ -226,23 +230,74 @@ export default function OverviewDashboard({ stats, assumedAvgMins, setAssumedAvg
             <h2 className="section-title">Costing by Booking Platform</h2>
             <span className="badge">{stats.spending.totalTicketsBooked} total tickets booked</span>
           </div>
-          {stats.platforms.map((p, idx) => {
-            const pct = stats.totalVisits ? (p.visits / stats.totalVisits) * 100 : 0;
-            const fillClass = idx === 1 ? 'teal' : idx >= 2 ? 'violet' : '';
-            return (
-              <div className="progress-row" key={p.name}>
-                <div className="progress-meta">
-                  <strong>{p.name}</strong>
-                  <span>
-                    {p.visits} visits ({pct.toFixed(1)}%) &middot; <strong style={{ color: '#ffe082' }}>{formatINR(p.individualSpend)}</strong>
-                  </span>
-                </div>
-                <div className="track">
-                  <div className={`fill ${fillClass}`} style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-            );
-          })}
+          <div style={{ display: 'flex', gap: 22, alignItems: 'center', flexWrap: 'wrap' }}>
+            {/* Interactive SVG Donut Chart */}
+            <svg width="136" height="136" viewBox="0 0 136 136" style={{ flexShrink: 0 }}>
+              {(() => {
+                const r = 52;
+                const circ = 2 * Math.PI * r;
+                let offset = 0;
+                return stats.platforms.map((p, idx) => {
+                  const share = stats.totalVisits ? p.visits / stats.totalVisits : 0;
+                  const len = share * circ;
+                  const dashOffset = -offset;
+                  offset += len;
+                  const active = hoveredPlatform === p.name;
+                  return (
+                    <circle
+                      key={p.name}
+                      cx="68"
+                      cy="68"
+                      r={r}
+                      fill="none"
+                      stroke={RING_COLORS[idx % RING_COLORS.length]}
+                      strokeWidth={active ? 20 : 15}
+                      strokeDasharray={`${len} ${circ}`}
+                      strokeDashoffset={dashOffset}
+                      transform="rotate(-90 68 68)"
+                      style={{ cursor: 'pointer', transition: 'stroke-width 0.18s ease, stroke-dasharray 0.55s ease' }}
+                      onMouseEnter={() => setHoveredPlatform(p.name)}
+                      onMouseLeave={() => setHoveredPlatform(null)}
+                    />
+                  );
+                });
+              })()}
+              <text x="68" y="64" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="800">
+                {hoveredPlatform
+                  ? stats.platforms.find((p) => p.name === hoveredPlatform)?.visits
+                  : stats.totalVisits}
+              </text>
+              <text x="68" y="82" textAnchor="middle" fill="#9da1b4" fontSize="10" fontWeight="700">
+                {hoveredPlatform ? hoveredPlatform.slice(0, 12) : 'VISITS'}
+              </text>
+            </svg>
+
+            <div style={{ flex: 1, minWidth: 210 }}>
+              {stats.platforms.map((p, idx) => {
+                const pct = stats.totalVisits ? (p.visits / stats.totalVisits) * 100 : 0;
+                const fillClass = idx === 1 ? 'teal' : idx >= 2 ? 'violet' : '';
+                return (
+                  <div
+                    className="progress-row"
+                    key={p.name}
+                    onMouseEnter={() => setHoveredPlatform(p.name)}
+                    onMouseLeave={() => setHoveredPlatform(null)}
+                    style={{ opacity: hoveredPlatform && hoveredPlatform !== p.name ? 0.55 : 1, transition: 'opacity 0.18s ease', cursor: 'pointer' }}
+                  >
+                    <div className="progress-meta">
+                      <strong>{p.name}</strong>
+                      <span>
+                        {p.visits} ({pct.toFixed(1)}%) &middot; <strong style={{ color: '#ffe082' }}>{formatINR(p.individualSpend)}</strong>
+                      </span>
+                    </div>
+                    <div className="track">
+                      <div className={`fill ${fillClass}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="card">
