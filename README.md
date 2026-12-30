@@ -27,25 +27,6 @@
 | 🎬 **Theater Wrapped** | Your complete yearly cinema statistics. |
 | ✨ **Reel Studio** | Animated 9:16 Instagram Reel with 18 interactive scenes. |
 
-## 📈 2026 — Wrapped
-
-<p align="center">
-  <img src="https://img.shields.io/badge/THEATER_VISITS-41-D4AF37?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/UNIQUE_MOVIES-37-FFFFFF?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/REPEAT_WATCHES-4-009688?style=for-the-badge"/>
-</p>
-
-| Highlight | Result |
-|:---|---:|
-| BookMyShow Visits | 20 |
-| District Visits | 18 |
-| Box Office / Friends | 3 |
-| Individual Ticket Spend | ₹10,964.17 |
-| Average Ticket Price | ₹267.42 |
-| Top Theater | V Cinema |
-| Longest Streak | 3 Days |
-| Peak Month | July |
-
 ## 🎥 Reel Studio
 
 A Spotify Wrapped-inspired cinematic experience.
